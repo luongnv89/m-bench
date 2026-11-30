@@ -1,0 +1,923 @@
+{
+  "summary": {
+    "solve_rate": 0.42857142857142855,
+    "solve_rate_ci": [
+      0.3076896268393824,
+      0.5586237926918696
+    ],
+    "efficiency": null,
+    "cost": {
+      "tokens_reported": 26,
+      "input_tokens": 110.07692307692308,
+      "output_tokens": 2563.6923076923076,
+      "seconds": 59.24420529644256,
+      "generations": 56
+    },
+    "cost_by_task": {
+      "balanced": {
+        "samples": 2,
+        "tokens_reported": 2,
+        "input_tokens": 96.0,
+        "output_tokens": 1124.5,
+        "seconds": 23.725703822507057
+      },
+      "bigint_div": {
+        "samples": 2,
+        "tokens_reported": 0,
+        "input_tokens": null,
+        "output_tokens": null,
+        "seconds": null
+      },
+      "cron_next": {
+        "samples": 2,
+        "tokens_reported": 0,
+        "input_tokens": null,
+        "output_tokens": null,
+        "seconds": null
+      },
+      "diff_lines": {
+        "samples": 2,
+        "tokens_reported": 0,
+        "input_tokens": null,
+        "output_tokens": null,
+        "seconds": null
+      },
+      "edit_distance": {
+        "samples": 2,
+        "tokens_reported": 2,
+        "input_tokens": 82.0,
+        "output_tokens": 1448.0,
+        "seconds": 29.955711719056126
+      },
+      "expr_eval": {
+        "samples": 2,
+        "tokens_reported": 0,
+        "input_tokens": null,
+        "output_tokens": null,
+        "seconds": null
+      },
+      "flatten_json": {
+        "samples": 2,
+        "tokens_reported": 2,
+        "input_tokens": 111.0,
+        "output_tokens": 4801.5,
+        "seconds": 104.21906978148036
+      },
+      "json5_parse": {
+        "samples": 2,
+        "tokens_reported": 0,
+        "input_tokens": null,
+        "output_tokens": null,
+        "seconds": null
+      },
+      "lru_cache": {
+        "samples": 2,
+        "tokens_reported": 2,
+        "input_tokens": 126.0,
+        "output_tokens": 2477.0,
+        "seconds": 53.820988926512655
+      },
+      "merge_intervals": {
+        "samples": 2,
+        "tokens_reported": 2,
+        "input_tokens": 86.0,
+        "output_tokens": 1577.5,
+        "seconds": 34.052071482467
+      },
+      "range_module": {
+        "samples": 2,
+        "tokens_reported": 0,
+        "input_tokens": null,
+        "output_tokens": null,
+        "seconds": null
+      },
+      "rate_limiter": {
+        "samples": 2,
+        "tokens_reported": 0,
+        "input_tokens": null,
+        "output_tokens": null,
+        "seconds": null
+      },
+      "regex_match": {
+        "samples": 2,
+        "tokens_reported": 0,
+        "input_tokens": null,
+        "output_tokens": null,
+        "seconds": null
+      },
+      "retry_decorator": {
+        "samples": 2,
+        "tokens_reported": 2,
+        "input_tokens": 118.0,
+        "output_tokens": 1351.5,
+        "seconds": 30.054398317995947
+      },
+      "roman": {
+        "samples": 2,
+        "tokens_reported": 2,
+        "input_tokens": 86.0,
+        "output_tokens": 1543.0,
+        "seconds": 32.141549158026464
+      },
+      "running_median": {
+        "samples": 2,
+        "tokens_reported": 0,
+        "input_tokens": null,
+        "output_tokens": null,
+        "seconds": null
+      },
+      "sql_parse": {
+        "samples": 2,
+        "tokens_reported": 2,
+        "input_tokens": 130.0,
+        "output_tokens": 4886.5,
+        "seconds": 122.4063119510538
+      },
+      "sql_select": {
+        "samples": 2,
+        "tokens_reported": 0,
+        "input_tokens": null,
+        "output_tokens": null,
+        "seconds": null
+      },
+      "topo_batches": {
+        "samples": 2,
+        "tokens_reported": 0,
+        "input_tokens": null,
+        "output_tokens": null,
+        "seconds": null
+      },
+      "topo_sort": {
+        "samples": 2,
+        "tokens_reported": 2,
+        "input_tokens": 121.0,
+        "output_tokens": 4451.0,
+        "seconds": 112.12870784848928
+      },
+      "two_sum": {
+        "samples": 2,
+        "tokens_reported": 2,
+        "input_tokens": 114.0,
+        "output_tokens": 1055.0,
+        "seconds": 22.780805919552222
+      },
+      "tx_dict": {
+        "samples": 2,
+        "tokens_reported": 0,
+        "input_tokens": null,
+        "output_tokens": null,
+        "seconds": null
+      },
+      "unify": {
+        "samples": 2,
+        "tokens_reported": 0,
+        "input_tokens": null,
+        "output_tokens": null,
+        "seconds": null
+      },
+      "version_cmp": {
+        "samples": 2,
+        "tokens_reported": 2,
+        "input_tokens": 105.0,
+        "output_tokens": 2200.0,
+        "seconds": 47.25034113251604
+      },
+      "weighted_intervals": {
+        "samples": 2,
+        "tokens_reported": 0,
+        "input_tokens": null,
+        "output_tokens": null,
+        "seconds": null
+      },
+      "word_freq": {
+        "samples": 2,
+        "tokens_reported": 2,
+        "input_tokens": 122.0,
+        "output_tokens": 2215.0,
+        "seconds": 48.54756260802969
+      },
+      "word_ladder": {
+        "samples": 2,
+        "tokens_reported": 2,
+        "input_tokens": 134.0,
+        "output_tokens": 4197.5,
+        "seconds": 109.0914461860666
+      },
+      "wrap_min_raggedness": {
+        "samples": 2,
+        "tokens_reported": 0,
+        "input_tokens": null,
+        "output_tokens": null,
+        "seconds": null
+      }
+    },
+    "config": {
+      "base_url": "http://localhost:8001/v1",
+      "model": "montimage-dgx-spark",
+      "label": "incumbent think-ON",
+      "thinking": true,
+      "max_tokens": 16000,
+      "samples": 2,
+      "concurrency": 4,
+      "test_timeout": 60,
+      "temperature": null,
+      "serving_config": "",
+      "harness": "",
+      "extra": {}
+    },
+    "tasks": 28,
+    "generations": 56,
+    "pass_all_samples": 0.39285714285714285,
+    "pass_any_sample": 0.4642857142857143,
+    "wall_seconds": 470.9240378449904,
+    "mean_completion_tokens": 2563.6923076923076,
+    "median_completion_tokens": 2160,
+    "mean_tok_s": 44.91793629587631,
+    "aggregate_tok_s": 141.54299768817603,
+    "mean_ttft": 56.283471957543114,
+    "by_task": {
+      "balanced": 1.0,
+      "bigint_div": 0.0,
+      "cron_next": 0.0,
+      "diff_lines": 0.0,
+      "edit_distance": 1.0,
+      "expr_eval": 0.0,
+      "flatten_json": 0.5,
+      "json5_parse": 0.0,
+      "lru_cache": 1.0,
+      "merge_intervals": 1.0,
+      "range_module": 0.0,
+      "rate_limiter": 0.0,
+      "regex_match": 0.0,
+      "retry_decorator": 1.0,
+      "roman": 1.0,
+      "running_median": 0.0,
+      "sql_parse": 0.5,
+      "sql_select": 0.0,
+      "topo_batches": 0.0,
+      "topo_sort": 1.0,
+      "two_sum": 1.0,
+      "tx_dict": 0.0,
+      "unify": 0.0,
+      "version_cmp": 1.0,
+      "weighted_intervals": 0.0,
+      "word_freq": 1.0,
+      "word_ladder": 1.0,
+      "wrap_min_raggedness": 0.0
+    },
+    "by_difficulty": {
+      "easy": 1.0,
+      "medium": 0.75,
+      "hard": 0.125
+    },
+    "pass_at_1": 0.42857142857142855,
+    "truncated": 0,
+    "errored": 30,
+    "schema_version": 1,
+    "suite_hash": "51c224bb9b72fc75eeebc89b23fd3c1bd7f66514fc70080013120e5d76268584"
+  },
+  "results": [
+    {
+      "task": "two_sum",
+      "difficulty": "easy",
+      "sample": 0,
+      "ttft": 20.76535976305604,
+      "elapsed": 22.077637407113798,
+      "prompt_tokens": 114,
+      "completion_tokens": 1013,
+      "tok_s": 45.88353279475429,
+      "passed": true,
+      "error": ""
+    },
+    {
+      "task": "two_sum",
+      "difficulty": "easy",
+      "sample": 1,
+      "ttft": 21.964248151984066,
+      "elapsed": 23.483974431990646,
+      "prompt_tokens": 114,
+      "completion_tokens": 1097,
+      "tok_s": 46.71270628303999,
+      "passed": true,
+      "error": ""
+    },
+    {
+      "task": "roman",
+      "difficulty": "easy",
+      "sample": 0,
+      "ttft": 33.611716225976124,
+      "elapsed": 36.731242733076215,
+      "prompt_tokens": 86,
+      "completion_tokens": 1759,
+      "tok_s": 47.888387898622156,
+      "passed": true,
+      "error": ""
+    },
+    {
+      "task": "roman",
+      "difficulty": "easy",
+      "sample": 1,
+      "ttft": 24.387588483979926,
+      "elapsed": 27.551855582976714,
+      "prompt_tokens": 86,
+      "completion_tokens": 1327,
+      "tok_s": 48.16372516194172,
+      "passed": true,
+      "error": ""
+    },
+    {
+      "task": "balanced",
+      "difficulty": "easy",
+      "sample": 0,
+      "ttft": 25.84271798795089,
+      "elapsed": 27.683088007965125,
+      "prompt_tokens": 96,
+      "completion_tokens": 1325,
+      "tok_s": 47.863157449008725,
+      "passed": true,
+      "error": ""
+    },
+    {
+      "task": "balanced",
+      "difficulty": "easy",
+      "sample": 1,
+      "ttft": 18.119060583994724,
+      "elapsed": 19.76831963704899,
+      "prompt_tokens": 96,
+      "completion_tokens": 924,
+      "tok_s": 46.74145384963709,
+      "passed": true,
+      "error": ""
+    },
+    {
+      "task": "word_freq",
+      "difficulty": "easy",
+      "sample": 0,
+      "ttft": 45.289057663991116,
+      "elapsed": 46.881327045033686,
+      "prompt_tokens": 122,
+      "completion_tokens": 2160,
+      "tok_s": 46.07378110105817,
+      "passed": true,
+      "error": ""
+    },
+    {
+      "task": "word_freq",
+      "difficulty": "easy",
+      "sample": 1,
+      "ttft": 48.4334306839155,
+      "elapsed": 50.2137981710257,
+      "prompt_tokens": 122,
+      "completion_tokens": 2270,
+      "tok_s": 45.20669781378602,
+      "passed": true,
+      "error": ""
+    },
+    {
+      "task": "lru_cache",
+      "difficulty": "medium",
+      "sample": 0,
+      "ttft": 53.470130289089866,
+      "elapsed": 56.41750860400498,
+      "prompt_tokens": 126,
+      "completion_tokens": 2569,
+      "tok_s": 45.535509517654084,
+      "passed": true,
+      "error": ""
+    },
+    {
+      "task": "lru_cache",
+      "difficulty": "medium",
+      "sample": 1,
+      "ttft": 48.407142302021384,
+      "elapsed": 51.22446924902033,
+      "prompt_tokens": 126,
+      "completion_tokens": 2385,
+      "tok_s": 46.55977963198932,
+      "passed": true,
+      "error": ""
+    },
+    {
+      "task": "merge_intervals",
+      "difficulty": "medium",
+      "sample": 0,
+      "ttft": 25.567482091020793,
+      "elapsed": 27.79192933696322,
+      "prompt_tokens": 86,
+      "completion_tokens": 1296,
+      "tok_s": 46.63224291795827,
+      "passed": true,
+      "error": ""
+    },
+    {
+      "task": "merge_intervals",
+      "difficulty": "medium",
+      "sample": 1,
+      "ttft": 38.0404958470026,
+      "elapsed": 40.31221362797078,
+      "prompt_tokens": 86,
+      "completion_tokens": 1859,
+      "tok_s": 46.11505627441223,
+      "passed": true,
+      "error": ""
+    },
+    {
+      "task": "edit_distance",
+      "difficulty": "medium",
+      "sample": 0,
+      "ttft": 15.100434579071589,
+      "elapsed": 19.0283059340436,
+      "prompt_tokens": 82,
+      "completion_tokens": 922,
+      "tok_s": 48.454129505582884,
+      "passed": true,
+      "error": ""
+    },
+    {
+      "task": "edit_distance",
+      "difficulty": "medium",
+      "sample": 1,
+      "ttft": 36.7228399279993,
+      "elapsed": 40.88311750406865,
+      "prompt_tokens": 82,
+      "completion_tokens": 1974,
+      "tok_s": 48.28398910145611,
+      "passed": true,
+      "error": ""
+    },
+    {
+      "task": "flatten_json",
+      "difficulty": "medium",
+      "sample": 0,
+      "ttft": 88.22501480800565,
+      "elapsed": 89.99313239799812,
+      "prompt_tokens": 111,
+      "completion_tokens": 4094,
+      "tok_s": 45.49236026027104,
+      "passed": false,
+      "error": "AttributeError: 'list' object has no attribute 'items'"
+    },
+    {
+      "task": "flatten_json",
+      "difficulty": "medium",
+      "sample": 1,
+      "ttft": 114.7292575079482,
+      "elapsed": 118.44500716496259,
+      "prompt_tokens": 111,
+      "completion_tokens": 5509,
+      "tok_s": 46.51103606526377,
+      "passed": true,
+      "error": ""
+    },
+    {
+      "task": "version_cmp",
+      "difficulty": "medium",
+      "sample": 0,
+      "ttft": 47.531761302030645,
+      "elapsed": 50.40670521208085,
+      "prompt_tokens": 105,
+      "completion_tokens": 2342,
+      "tok_s": 46.46207265772052,
+      "passed": true,
+      "error": ""
+    },
+    {
+      "task": "version_cmp",
+      "difficulty": "medium",
+      "sample": 1,
+      "ttft": 41.16160977492109,
+      "elapsed": 44.09397705295123,
+      "prompt_tokens": 105,
+      "completion_tokens": 2058,
+      "tok_s": 46.6730410261838,
+      "passed": true,
+      "error": ""
+    },
+    {
+      "task": "retry_decorator",
+      "difficulty": "medium",
+      "sample": 0,
+      "ttft": 32.872142754960805,
+      "elapsed": 34.833908602944575,
+      "prompt_tokens": 118,
+      "completion_tokens": 1563,
+      "tok_s": 44.87007237160508,
+      "passed": true,
+      "error": ""
+    },
+    {
+      "task": "retry_decorator",
+      "difficulty": "medium",
+      "sample": 1,
+      "ttft": 23.362337538041174,
+      "elapsed": 25.27488803304732,
+      "prompt_tokens": 118,
+      "completion_tokens": 1140,
+      "tok_s": 45.104057375424645,
+      "passed": true,
+      "error": ""
+    },
+    {
+      "task": "sql_parse",
+      "difficulty": "medium",
+      "sample": 0,
+      "ttft": 93.43143710400909,
+      "elapsed": 98.70148458506446,
+      "prompt_tokens": 130,
+      "completion_tokens": 4126,
+      "tok_s": 41.80281600976392,
+      "passed": true,
+      "error": ""
+    },
+    {
+      "task": "sql_parse",
+      "difficulty": "medium",
+      "sample": 1,
+      "ttft": 142.11776592896786,
+      "elapsed": 146.11113931704313,
+      "prompt_tokens": 130,
+      "completion_tokens": 5647,
+      "tok_s": 38.648661740613136,
+      "passed": false,
+      "error": "AssertionError: {'columns': ['a', 'b'], 'table': 'u', 'where': None}"
+    },
+    {
+      "task": "topo_sort",
+      "difficulty": "hard",
+      "sample": 0,
+      "ttft": 123.46750122401863,
+      "elapsed": 127.94775926496368,
+      "prompt_tokens": 121,
+      "completion_tokens": 5255,
+      "tok_s": 41.0714500213916,
+      "passed": true,
+      "error": ""
+    },
+    {
+      "task": "topo_sort",
+      "difficulty": "hard",
+      "sample": 1,
+      "ttft": 91.66887756902725,
+      "elapsed": 96.30965643201489,
+      "prompt_tokens": 121,
+      "completion_tokens": 3647,
+      "tok_s": 37.867438584150925,
+      "passed": true,
+      "error": ""
+    },
+    {
+      "task": "word_ladder",
+      "difficulty": "hard",
+      "sample": 0,
+      "ttft": 130.89771045406815,
+      "elapsed": 135.3066506490577,
+      "prompt_tokens": 134,
+      "completion_tokens": 5143,
+      "tok_s": 38.009957199659766,
+      "passed": true,
+      "error": ""
+    },
+    {
+      "task": "word_ladder",
+      "difficulty": "hard",
+      "sample": 1,
+      "ttft": 78.18315034906846,
+      "elapsed": 82.87624172307551,
+      "prompt_tokens": 134,
+      "completion_tokens": 3252,
+      "tok_s": 39.239231079834724,
+      "passed": true,
+      "error": ""
+    },
+    {
+      "task": "expr_eval",
+      "difficulty": "hard",
+      "sample": 0,
+      "passed": false,
+      "error": "generation failed: peer closed connection without sending complete message body (incomplete chunked read)",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "expr_eval",
+      "difficulty": "hard",
+      "sample": 1,
+      "passed": false,
+      "error": "generation failed: peer closed connection without sending complete message body (incomplete chunked read)",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "diff_lines",
+      "difficulty": "hard",
+      "sample": 0,
+      "passed": false,
+      "error": "generation failed: peer closed connection without sending complete message body (incomplete chunked read)",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "diff_lines",
+      "difficulty": "hard",
+      "sample": 1,
+      "passed": false,
+      "error": "generation failed: peer closed connection without sending complete message body (incomplete chunked read)",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "rate_limiter",
+      "difficulty": "hard",
+      "sample": 0,
+      "passed": false,
+      "error": "generation failed: Connection error.",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "rate_limiter",
+      "difficulty": "hard",
+      "sample": 1,
+      "passed": false,
+      "error": "generation failed: Connection error.",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "regex_match",
+      "difficulty": "hard",
+      "sample": 0,
+      "passed": false,
+      "error": "generation failed: Connection error.",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "regex_match",
+      "difficulty": "hard",
+      "sample": 1,
+      "passed": false,
+      "error": "generation failed: Connection error.",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "weighted_intervals",
+      "difficulty": "hard",
+      "sample": 0,
+      "passed": false,
+      "error": "generation failed: Connection error.",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "weighted_intervals",
+      "difficulty": "hard",
+      "sample": 1,
+      "passed": false,
+      "error": "generation failed: Connection error.",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "json5_parse",
+      "difficulty": "hard",
+      "sample": 0,
+      "passed": false,
+      "error": "generation failed: Connection error.",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "json5_parse",
+      "difficulty": "hard",
+      "sample": 1,
+      "passed": false,
+      "error": "generation failed: Connection error.",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "topo_batches",
+      "difficulty": "hard",
+      "sample": 0,
+      "passed": false,
+      "error": "generation failed: Connection error.",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "topo_batches",
+      "difficulty": "hard",
+      "sample": 1,
+      "passed": false,
+      "error": "generation failed: Connection error.",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "wrap_min_raggedness",
+      "difficulty": "hard",
+      "sample": 0,
+      "passed": false,
+      "error": "generation failed: Connection error.",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "wrap_min_raggedness",
+      "difficulty": "hard",
+      "sample": 1,
+      "passed": false,
+      "error": "generation failed: Connection error.",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "unify",
+      "difficulty": "hard",
+      "sample": 0,
+      "passed": false,
+      "error": "generation failed: Connection error.",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "unify",
+      "difficulty": "hard",
+      "sample": 1,
+      "passed": false,
+      "error": "generation failed: Connection error.",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "range_module",
+      "difficulty": "hard",
+      "sample": 0,
+      "passed": false,
+      "error": "generation failed: Error code: 502 - {'error': {'message': \"upstream http://127.0.0.1:8801 error: Cannot connect to host 127.0.0.1:8801 ssl:default [Connect call failed ('127.0.0.1', 8801)]\", 'type': 'api_error'}}",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "range_module",
+      "difficulty": "hard",
+      "sample": 1,
+      "passed": false,
+      "error": "generation failed: Error code: 502 - {'error': {'message': \"upstream http://127.0.0.1:8801 error: Cannot connect to host 127.0.0.1:8801 ssl:default [Connect call failed ('127.0.0.1', 8801)]\", 'type': 'api_error'}}",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "cron_next",
+      "difficulty": "hard",
+      "sample": 0,
+      "passed": false,
+      "error": "generation failed: Error code: 502 - {'error': {'message': \"upstream http://127.0.0.1:8801 error: Cannot connect to host 127.0.0.1:8801 ssl:default [Connect call failed ('127.0.0.1', 8801)]\", 'type': 'api_error'}}",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "cron_next",
+      "difficulty": "hard",
+      "sample": 1,
+      "passed": false,
+      "error": "generation failed: Error code: 502 - {'error': {'message': \"upstream http://127.0.0.1:8801 error: Cannot connect to host 127.0.0.1:8801 ssl:default [Connect call failed ('127.0.0.1', 8801)]\", 'type': 'api_error'}}",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "bigint_div",
+      "difficulty": "hard",
+      "sample": 0,
+      "passed": false,
+      "error": "generation failed: Error code: 502 - {'error': {'message': \"upstream http://127.0.0.1:8801 error: Cannot connect to host 127.0.0.1:8801 ssl:default [Connect call failed ('127.0.0.1', 8801)]\", 'type': 'api_error'}}",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "bigint_div",
+      "difficulty": "hard",
+      "sample": 1,
+      "passed": false,
+      "error": "generation failed: Error code: 502 - {'error': {'message': \"upstream http://127.0.0.1:8801 error: Cannot connect to host 127.0.0.1:8801 ssl:default [Connect call failed ('127.0.0.1', 8801)]\", 'type': 'api_error'}}",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "tx_dict",
+      "difficulty": "hard",
+      "sample": 0,
+      "passed": false,
+      "error": "generation failed: Error code: 502 - {'error': {'message': \"upstream http://127.0.0.1:8801 error: Cannot connect to host 127.0.0.1:8801 ssl:default [Connect call failed ('127.0.0.1', 8801)]\", 'type': 'api_error'}}",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "tx_dict",
+      "difficulty": "hard",
+      "sample": 1,
+      "passed": false,
+      "error": "generation failed: Error code: 502 - {'error': {'message': \"upstream http://127.0.0.1:8801 error: Cannot connect to host 127.0.0.1:8801 ssl:default [Connect call failed ('127.0.0.1', 8801)]\", 'type': 'api_error'}}",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "sql_select",
+      "difficulty": "hard",
+      "sample": 0,
+      "passed": false,
+      "error": "generation failed: Error code: 502 - {'error': {'message': \"upstream http://127.0.0.1:8801 error: Cannot connect to host 127.0.0.1:8801 ssl:default [Connect call failed ('127.0.0.1', 8801)]\", 'type': 'api_error'}}",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "sql_select",
+      "difficulty": "hard",
+      "sample": 1,
+      "passed": false,
+      "error": "generation failed: Error code: 502 - {'error': {'message': \"upstream http://127.0.0.1:8801 error: Cannot connect to host 127.0.0.1:8801 ssl:default [Connect call failed ('127.0.0.1', 8801)]\", 'type': 'api_error'}}",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "running_median",
+      "difficulty": "medium",
+      "sample": 0,
+      "passed": false,
+      "error": "generation failed: Error code: 502 - {'error': {'message': \"upstream http://127.0.0.1:8801 error: Cannot connect to host 127.0.0.1:8801 ssl:default [Connect call failed ('127.0.0.1', 8801)]\", 'type': 'api_error'}}",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    },
+    {
+      "task": "running_median",
+      "difficulty": "medium",
+      "sample": 1,
+      "passed": false,
+      "error": "generation failed: Error code: 502 - {'error': {'message': \"upstream http://127.0.0.1:8801 error: Cannot connect to host 127.0.0.1:8801 ssl:default [Connect call failed ('127.0.0.1', 8801)]\", 'type': 'api_error'}}",
+      "tok_s": null,
+      "ttft": null,
+      "elapsed": null,
+      "completion_tokens": null
+    }
+  ]
+}
