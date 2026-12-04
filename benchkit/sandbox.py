@@ -211,5 +211,5 @@ def warn_if_unprotected(stream=None):
     why = ("BENCH_SANDBOX=0" if m == "disabled"
            else "no sandbox mechanism is available on this platform")
     print(f"warning: agent subprocesses are not sandboxed ({why}); they can read "
-          "the hidden tests of agentic-hard tasks, so those scores are not "
+          "the hidden tests of agentic tasks, so those scores are not "
           "tamper-proof.", file=stream or sys.stderr)

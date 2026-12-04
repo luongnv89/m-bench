@@ -284,7 +284,7 @@ def _sweep_harness(args, setup):
     if kind(args.suite) != "agentic":
         raise SystemExit(f"setup {setup.resolved_label(args.model)!r} runs through "
                          f"a harness, which needs an agentic suite; --suite is "
-                         f"{args.suite!r} (try agentic, agentic-hard, agentic-all)")
+                         f"{args.suite!r} (try agentic, agentic-hard, agentic-repo, agentic-all)")
     # A sweep exists to measure *this* endpoint, so a harness in a sweep is
     # always pointed at it rather than at its own configured providers.
     endpoint = args.endpoint or args.base_url
@@ -517,7 +517,7 @@ def _harness_run(args, endpoint, live=False):
     tasks = get(args.suite)
     if kind(args.suite) != "agentic":
         raise SystemExit("harness runs need an agentic suite "
-                         "(agentic, agentic-hard, agentic-all)")
+                         "(agentic, agentic-hard, agentic-repo, agentic-all)")
     ok, detail = h.available()
     if not ok:
         raise SystemExit(f"harness {h.name!r} is not usable here: {detail}")

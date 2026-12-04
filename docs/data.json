@@ -2692,9 +2692,14 @@
       "desc": "Ranking suite \u00b7 agent score vs oracle par"
     },
     {
+      "name": "agentic-repo",
+      "tasks": 3,
+      "desc": "Repository scale · tens of files, aiohttp, cascading service defects"
+    },
+    {
       "name": "agentic-all",
-      "tasks": 16,
-      "desc": "agentic + agentic-hard"
+      "tasks": 19,
+      "desc": "agentic + agentic-hard + agentic-repo"
     },
     {
       "name": "system1",

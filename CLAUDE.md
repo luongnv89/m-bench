@@ -5,7 +5,7 @@
 ```bash
 pip install -e .                          # openai>=2, aiohttp
 ./bench validate                          # 28/28
-./bench validate --suite agentic-all      # 16/16
+./bench validate --suite agentic-all      # 19/19
 ./bench run --suite all --label "..."     # full evaluation
 ./bench compare <A> <B> --both-modes      # head-to-head
 ./bench sweep --setup config=<c>,thinking=both --dry-run   # rank whole setups
