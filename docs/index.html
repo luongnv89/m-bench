@@ -33,7 +33,7 @@
         <li><a href="#recommend">Setups</a></li>
         <li><a href="#harness">Harness</a></li>
         <li><a href="#thinking">Thinking</a></li>
-        <li><a href="#results">Results</a></li>
+        <li><a href="#results">Leaderboard</a></li>
         <li><a href="#findings">Campaigns</a></li>
         <li><a href="#suites">Suites</a></li>
       </ul>
@@ -169,12 +169,31 @@
       <div class="wrap">
         <header class="section-head">
           <p class="kicker">Ledger</p>
-          <h2 id="results-title">Every LLM-suite run, filterable.</h2>
-          <p>The <span class="mono">all</span>, <span class="mono">agentic-hard</span> and <span class="mono">agentic-all</span> runs.
-            Click a column to sort, click a model to open its report. <span class="volt">Green</span> marks the best score per suite in view.
-            Noise floor ≈ 8 points at two samples. System One and phishing runs live on <a href="system-one.html">their own page</a>.</p>
+          <h2 id="results-title">Model leaderboard. Every run underneath.</h2>
+          <p>Best measured score per suite for each model and machine, with the exact harness, mode and thinking state printed under the score.
+            Speed is mean output tokens/second per generation or agentic attempt — not aggregate throughput. Blank cells were not measured.
+            Live rows measure the whole daily setup, never the isolated model. System One and phishing runs live on <a href="system-one.html">their own page</a>.</p>
         </header>
 
+        <div class="table-wrap leaderboard-wrap">
+          <table class="results leaderboard" id="leaderboard-table" role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader" class="num">#</th>
+                <th scope="col" role="columnheader" data-lb-key="model"><button type="button" class="sort">Model</button></th>
+                <th scope="col" role="columnheader" data-lb-key="machine"><button type="button" class="sort">Machine</button></th>
+                <th scope="col" role="columnheader" class="num" data-lb-key="all"><button type="button" class="sort">all <span class="th-sub">pass@1 · tok/s</span></button></th>
+                <th scope="col" role="columnheader" class="num" data-lb-key="agentic-hard" aria-sort="descending"><button type="button" class="sort">agentic-hard <span class="th-sub">agent · tok/s</span></button></th>
+                <th scope="col" role="columnheader" class="num" data-lb-key="agentic-all"><button type="button" class="sort">agentic-all <span class="th-sub">agent · tok/s</span></button></th>
+                <th scope="col" role="columnheader" class="num" data-lb-key="speed"><button type="button" class="sort">Best speed <span class="th-sub">mean tok/s</span></button></th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-body" role="rowgroup"></tbody>
+          </table>
+        </div>
+        <p class="chart-note leaderboard-note">Ranked by best <span class="mono">agentic-hard</span> score by default; click a suite or speed column to rerank. Ties inside ≈8 points are noise at two samples.</p>
+
+        <div class="chart-title ledger-title">Run ledger · every measured arm</div>
         <details class="model-picker" data-model-picker></details>
         <div class="filters" role="search" aria-label="Filter results">
           <div class="filter-field">
@@ -231,6 +250,7 @@
                 <th scope="col" role="columnheader" data-key="mode"><button type="button" class="sort">Mode</button></th>
                 <th scope="col" role="columnheader" data-key="thinking"><button type="button" class="sort">Think</button></th>
                 <th scope="col" role="columnheader" data-key="suite"><button type="button" class="sort">Suite</button></th>
+                <th scope="col" role="columnheader" class="num" data-key="speed"><button type="button" class="sort">Speed</button></th>
                 <th scope="col" role="columnheader" class="num" data-key="score"><button type="button" class="sort">Score</button></th>
               </tr>
             </thead>

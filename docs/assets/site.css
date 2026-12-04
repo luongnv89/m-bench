@@ -635,6 +635,19 @@ table.results .score-cell .unit { font-size: 0.62rem; font-weight: 400; color: v
 /* per-cell column labels: on phones the rows become flex, so the implicit
    header association is lost and each value needs its own label; wide screens
    keep the real column headers, so the labels are removed from the a11y tree */
+.leaderboard-wrap { margin-bottom: 1rem; }
+table.results.leaderboard { min-width: 980px; }
+table.results .th-sub { display: block; margin-top: 0.15rem; font-size: 0.62rem; font-weight: 400; color: var(--ink-dim); text-transform: none; letter-spacing: 0.02em; }
+table.results .lb-cell { white-space: normal; min-width: 8rem; }
+table.results .lb-score { display: block; font-family: var(--font-mono); font-size: 1rem; font-weight: 600; color: var(--ink); }
+table.results .lb-meta, table.results .lb-speed { display: block; font-size: 0.66rem; font-weight: 400; color: var(--ink-dim); }
+table.results .lb-speed { color: var(--volt); }
+table.results .lb-empty { color: var(--ink-dim); }
+table.results .speed-cell { font-family: var(--font-mono); white-space: nowrap; }
+table.results .speed-cell .unit { font-size: 0.62rem; color: var(--ink-dim); margin-left: 0.25rem; }
+.leaderboard-note { margin: -0.4rem 0 1.2rem; }
+.ledger-title { margin: 1.3rem 0 0.8rem; }
+
 table.results .col-label {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0, 0, 0, 0); border: 0;
@@ -825,6 +838,26 @@ footer {
   table.results .s-track { display: none; }
   table.results .score-cell .s-num { min-width: 0; }
   table.results .score-cell .unit { min-width: 0; }
+
+  /* leaderboard rows become cards: model first, then score/speed cells in pairs */
+  table.results.leaderboard thead tr { display: none; }
+  table.results.leaderboard tbody tr {
+    display: grid; grid-template-columns: 1fr 1fr; align-items: stretch;
+    gap: 0.55rem 0.7rem;
+  }
+  table.results.leaderboard td:first-child { display: none; }
+  table.results.leaderboard td.model-cell { grid-column: 1 / -1; order: 0; flex: none; margin: 0; }
+  table.results.leaderboard td:nth-child(3) { grid-column: 1 / -1; color: var(--ink-dim); }
+  table.results.leaderboard td.lb-cell {
+    min-width: 0; padding: 0.45rem 0.5rem; border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.015);
+  }
+  table.results.leaderboard td.lb-cell.empty { display: none; }
+  table.results.leaderboard td.lb-cell .col-label {
+    position: static; width: auto; height: auto; clip: none; overflow: visible;
+    display: block; margin: 0 0 0.2rem; color: var(--ink-dim);
+    font-size: 0.6rem; letter-spacing: 0.07em; text-transform: uppercase;
+  }
 }
 @media (max-width: 375px) {
   .wrap { width: min(100% - 1.5rem, var(--max)); }

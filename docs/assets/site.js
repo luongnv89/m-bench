@@ -23,6 +23,7 @@
   let data = null;
   let activeMachine = 0;
   let sort = { key: "date", dir: "desc" };
+  let leaderSort = { key: "agentic-hard", dir: "desc" };
   const hiddenModels = new Set();
   let modelNames = [];
 
@@ -471,6 +472,115 @@
     table.innerHTML = head + `<tbody>${body}</tbody>`;
   }
 
+  /* —— model leaderboard: best measured score per suite, with its setup —— */
+  const LB_SUITES = ["all", "agentic-hard", "agentic-all"];
+  const leaderHarness = (r) =>
+    ["built-in", "benchkit direct", "benchkit agentic loop"].includes(r.harness) ? "benchkit" : r.harness;
+
+  // Repeated runs of the same arm are repetitions, not separate leaderboard
+  // entries: take the latest one so noise cannot be cherry-picked. If two
+  // repetitions share a date, the higher score wins.
+  function betterRepetition(r, cur) {
+    if (!cur) return true;
+    if (r.date !== cur.date) return r.date > cur.date;
+    if (r.score !== cur.score) return r.score > cur.score;
+    return (r.speed || 0) > (cur.speed || 0);
+  }
+
+  // Harness, live/isolated mode and thinking state are real product choices,
+  // so after collapsing repetitions the leaderboard takes the best measured
+  // setup and prints that setup under the score.
+  function betterMeasuredRun(r, cur) {
+    if (!cur) return true;
+    if (r.score !== cur.score) return r.score > cur.score;
+    const live = (x) => x.mode === "live" ? 1 : 0;
+    if (live(r) !== live(cur)) return live(r) < live(cur);
+    if (r.date !== cur.date) return r.date > cur.date;
+    return (r.speed || 0) > (cur.speed || 0);
+  }
+
+  function leaderboardGroups() {
+    const groups = new Map();
+    pageRows().forEach((r) => {
+      const key = (r.model || "unknown") + "|" + (r.machine || "unknown");
+      if (!groups.has(key)) groups.set(key, { model: r.model, machine: r.machine, rows: [], arms: {}, best: {}, peak: null });
+      const g = groups.get(key);
+      g.rows.push(r);
+      if (!LB_SUITES.includes(r.suite)) return;
+      const armKey = [r.suite, leaderHarness(r), r.mode, r.thinking].join("|");
+      if (betterRepetition(r, g.arms[armKey])) g.arms[armKey] = r;
+    });
+    const out = Array.from(groups.values());
+    out.forEach((g) => {
+      Object.values(g.arms).forEach((r) => {
+        if (betterMeasuredRun(r, g.best[r.suite])) g.best[r.suite] = r;
+        if (typeof r.speed === "number" && (!g.peak || r.speed > g.peak.speed || (r.speed === g.peak.speed && r.date > g.peak.date))) g.peak = r;
+      });
+      delete g.arms;
+    });
+    return out;
+  }
+
+  function leaderValue(g, key) {
+    if (key === "model") return g.model || "";
+    if (key === "machine") return machineName(g.machine);
+    if (key === "speed") return g.peak ? g.peak.speed : null;
+    return g.best[key] ? g.best[key].score : null;
+  }
+
+  function leaderSetup(r) {
+    return [
+      r.date,
+      r.thinking && r.thinking !== "—" ? "think " + r.thinking : null,
+      r.harness,
+      r.mode,
+    ].filter(Boolean).join(" · ");
+  }
+
+  function leaderCell(r, label) {
+    if (!r) return `<td class="num lb-cell empty" role="cell"><span class="col-label">${esc(label)}</span><span class="lb-empty">—</span></td>`;
+    const speed = typeof r.speed === "number" ? r.speed.toFixed(1) + " tok/s" : "speed not recorded";
+    return `<td class="num lb-cell" role="cell"><span class="col-label">${esc(label)}</span><span class="lb-score">${r.score.toFixed(1)}</span><span class="lb-meta">${esc(leaderSetup(r))}</span><span class="lb-speed">${esc(speed)}</span></td>`;
+  }
+
+  function renderLeaderboard() {
+    const body = $("#leaderboard-body");
+    if (!body || PAGE !== "llm") return;
+    const dir = leaderSort.dir === "asc" ? 1 : -1;
+    const rows = leaderboardGroups().filter((g) => g.rows.some(modelVisible)).sort((a, b) => {
+      const x = leaderValue(a, leaderSort.key), y = leaderValue(b, leaderSort.key);
+      if (x == null && y == null) return a.model.localeCompare(b.model);
+      if (x == null) return 1;
+      if (y == null) return -1;
+      const c = typeof x === "number" ? x - y : String(x).localeCompare(String(y));
+      if (c) return c * dir;
+      const ah = (b.best["agentic-hard"]?.score ?? -1) - (a.best["agentic-hard"]?.score ?? -1);
+      if (ah) return ah;
+      const one = (b.best.all?.score ?? -1) - (a.best.all?.score ?? -1);
+      if (one) return one;
+      return a.model.localeCompare(b.model);
+    });
+
+    body.innerHTML = rows.map((g, i) => {
+      const primary = g.best["agentic-hard"] || g.best["agentic-all"] || g.best.all || g.rows[0];
+      const peak = g.peak;
+      return `<tr role="row">
+        <td class="mono num" role="cell"><span class="col-label">Rank</span>${i + 1}</td>
+        <td class="model-cell" role="cell"><span class="col-label">Model</span><a href="${gh(primary.report)}" rel="noopener">${esc(g.model)}</a></td>
+        <td role="cell"><span class="col-label">Machine</span>${esc(machineName(g.machine))}</td>
+        ${leaderCell(g.best.all, "all")}
+        ${leaderCell(g.best["agentic-hard"], "agentic-hard")}
+        ${leaderCell(g.best["agentic-all"], "agentic-all")}
+        <td class="num lb-cell" role="cell"><span class="col-label">Best speed</span>${peak ? `<span class="lb-score">${peak.speed.toFixed(1)}</span><span class="lb-meta">${esc(peak.suite)} · ${esc(leaderSetup(peak))}</span><span class="lb-speed">tok/s</span>` : '<span class="lb-empty">—</span>'}</td>
+      </tr>`;
+    }).join("");
+
+    $$("#leaderboard-table th[data-lb-key]").forEach((th) => {
+      if (th.dataset.lbKey === leaderSort.key) th.setAttribute("aria-sort", leaderSort.dir === "asc" ? "ascending" : "descending");
+      else th.removeAttribute("aria-sort");
+    });
+  }
+
   /* —— ledger filters (both pages, each over its own suites) —— */
   const val = (sel) => { const el = $(sel); return el ? el.value : ""; };
 
@@ -551,6 +661,7 @@
   function updateModelVisibility() {
     syncModelPickers();
     renderResults();
+    renderLeaderboard();
     renderSystemOne();
     renderFamilyScores();
     renderPairs();
@@ -558,6 +669,7 @@
 
   function sortValue(r, key) {
     if (key === "machine") return machineName(r.machine);
+    if (key === "speed" || key === "score") return typeof r[key] === "number" ? r[key] : null;
     return r[key] == null ? "" : r[key];
   }
 
@@ -574,6 +686,9 @@
       (!th || r.thinking === th || r.thinking === "—")
     ).sort((a, b) => {
       const x = sortValue(a, sort.key), y = sortValue(b, sort.key);
+      if (x == null && y == null) return b.score - a.score;
+      if (x == null) return 1;
+      if (y == null) return -1;
       const c = typeof x === "number" ? x - y : String(x).localeCompare(String(y));
       return c ? c * dir : b.score - a.score;
     });
@@ -586,6 +701,7 @@
     const best = {};
     rows.forEach((r) => { best[r.suite] = Math.max(best[r.suite] ?? -Infinity, r.score); });
 
+    const speedCol = !!$("#results-table th[data-key='speed']");
     $("#results-empty").hidden = rows.length > 0;
     body.innerHTML = rows.map((r) => `
       <tr role="row">
@@ -596,6 +712,7 @@
         <td role="cell"><span class="col-label">Mode</span><span class="badge ${esc(r.mode)}">${esc(r.mode)}</span></td>
         <td class="mono" role="cell"><span class="col-label">Think</span>${esc(r.thinking)}</td>
         <td class="mono" role="cell"><span class="col-label">Suite</span>${esc(r.suite)}</td>
+        ${speedCol ? `<td class="num speed-cell" role="cell"><span class="col-label">Speed</span>${typeof r.speed === "number" ? `<span class="s-num">${r.speed.toFixed(1)}</span><span class="unit">tok/s</span>` : "—"}</td>` : ""}
         <td class="num score-cell${r.score === best[r.suite] ? " best" : ""}" role="cell"><span class="col-label">Score</span><span class="score-wrap"><span class="s-track" aria-hidden="true"><span class="s-fill" style="--w:${r.score}%"></span></span><span class="s-num">${r.score.toFixed(1)}</span><span class="unit">${esc(r.unit)}</span></span></td>
       </tr>`).join("");
     renderStrip(rows, best);
@@ -654,9 +771,12 @@
     $$(".strip-dot.on").forEach((d) => d.classList.remove("on"));
     btn.classList.add("on");
     const tip = $("#strip-tip");
+    const perf = typeof r.speed === "number"
+      ? `<br /><span class="mono">${r.speed.toFixed(1)} tok/s${r.outTok ? " · mean " + r.outTok + " out tok" : ""}${r.secs ? " · " + r.secs + " s/attempt" : ""}</span>`
+      : "";
     tip.innerHTML = `<strong>${esc(r.model)}</strong>
       <span class="mono">${esc(where(r))} · ${esc(r.mode)} · think ${esc(r.thinking)} · ${esc(r.date)}</span><br />
-      <span class="tip-score">${r.score.toFixed(1)}</span> <span class="mono">${esc(unitName(r.unit))} · ${esc(r.suite)}</span>`;
+      <span class="tip-score">${r.score.toFixed(1)}</span> <span class="mono">${esc(unitName(r.unit))} · ${esc(r.suite)}</span>${perf}`;
     tip.hidden = false;
     const box = $("#strip").getBoundingClientRect(), b = btn.getBoundingClientRect();
     const left = Math.min(Math.max(8, b.left - box.left - tip.offsetWidth / 2 + b.width / 2), box.width - tip.offsetWidth - 8);
@@ -730,7 +850,7 @@
 
   /* —— boot: each page runs only the renderers its markup provides —— */
   const RENDERERS = {
-    llm: [renderHero, renderMachineTabs, renderMachinePanel, renderHarness, renderThinking],
+    llm: [renderHero, renderMachineTabs, renderMachinePanel, renderHarness, renderThinking, renderLeaderboard],
     "system-one": [renderSystemOneHero],
     "system-one-v2": [renderSystemOneHero],
     "system-one-v1": [renderSystemOneHero],
@@ -762,11 +882,22 @@
       btn.addEventListener("click", () => {
         const key = btn.parentElement.dataset.key;
         // numbers and dates start high-to-low; text starts A→Z
-        const firstDir = key === "score" || key === "date" ? "desc" : "asc";
+        const firstDir = key === "score" || key === "speed" || key === "date" ? "desc" : "asc";
         sort = sort.key === key
           ? { key, dir: sort.dir === "asc" ? "desc" : "asc" }
           : { key, dir: firstDir };
         renderResults();
+      });
+    });
+
+    $$("#leaderboard-table th[data-lb-key] .sort").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.parentElement.dataset.lbKey;
+        const firstDir = key === "model" || key === "machine" ? "asc" : "desc";
+        leaderSort = leaderSort.key === key
+          ? { key, dir: leaderSort.dir === "asc" ? "desc" : "asc" }
+          : { key, dir: firstDir };
+        renderLeaderboard();
       });
     });
   }
