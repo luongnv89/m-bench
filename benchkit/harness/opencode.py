@@ -33,6 +33,7 @@ import json
 import os
 import shutil
 import subprocess
+from functools import lru_cache
 
 from .base import Harness, HarnessConfig, HarnessResult
 from .events import parse_events as _parse_events
@@ -42,6 +43,20 @@ CONFIG_NAME = "opencode.json"
 
 #: provider id used for the throwaway config in explicit-endpoint mode
 DEFAULT_ENDPOINT_PROVIDER = "benchkit"
+
+
+@lru_cache(maxsize=8)
+def _feature_flags(binary):
+    """Probe run --help once per binary, outside the shared harness instance."""
+    try:
+        result = subprocess.run(
+            [binary, "run", "--help"],
+            capture_output=True, text=True, timeout=15, stdin=subprocess.DEVNULL,
+        )
+        help_text = result.stdout or ""
+        return "--pure" in help_text, "--dir" in help_text
+    except Exception:  # noqa: BLE001
+        return False, False
 
 
 class OpenCodeHarness(Harness):
@@ -69,36 +84,13 @@ class OpenCodeHarness(Harness):
         return f"{self.provider}/{self.model}" if self.provider else self.model
 
     # --- discovery ------------------------------------------------------
-    _pure_cache = None  # cached result of --pure support check
-    _dir_cache = None   # cached result of --dir support check
-
     def _supports_pure(self):
         """True if this opencode binary understands --pure."""
-        if self._pure_cache is not None:
-            return self._pure_cache
-        try:
-            result = subprocess.run(
-                [self.binary, "run", "--help"],
-                capture_output=True, text=True, timeout=15,
-            )
-            self._pure_cache = "--pure" in (result.stdout or "")
-        except Exception:  # noqa: BLE001
-            self._pure_cache = False
-        return self._pure_cache
+        return _feature_flags(self.binary)[0]
 
     def _supports_dir(self):
         """True if this opencode binary understands --dir."""
-        if self._dir_cache is not None:
-            return self._dir_cache
-        try:
-            result = subprocess.run(
-                [self.binary, "run", "--help"],
-                capture_output=True, text=True, timeout=15,
-            )
-            self._dir_cache = "--dir" in (result.stdout or "")
-        except Exception:  # noqa: BLE001
-            self._dir_cache = False
-        return self._dir_cache
+        return _feature_flags(self.binary)[1]
 
     def _version(self):
         path = shutil.which(self.binary)

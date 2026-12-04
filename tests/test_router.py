@@ -102,7 +102,7 @@ class TestAuthMiddleware(unittest.TestCase):
             async def run():
                 return await router._auth_middleware(request, handler)
 
-            result = asyncio.get_event_loop().run_until_complete(run())
+            result = asyncio.run(run())
             self.assertEqual(result.status, 401)
 
     def test_non_loopback_correct_token_passes(self):
@@ -118,7 +118,7 @@ class TestAuthMiddleware(unittest.TestCase):
             async def run():
                 return await router._auth_middleware(request, handler)
 
-            result = asyncio.get_event_loop().run_until_complete(run())
+            result = asyncio.run(run())
             self.assertEqual(result.status, 200)
 
     def test_non_loopback_wrong_token_returns_401(self):
@@ -134,7 +134,7 @@ class TestAuthMiddleware(unittest.TestCase):
             async def run():
                 return await router._auth_middleware(request, handler)
 
-            result = asyncio.get_event_loop().run_until_complete(run())
+            result = asyncio.run(run())
             self.assertEqual(result.status, 401)
 
     def test_loopback_no_auth_required(self):
@@ -152,7 +152,7 @@ class TestAuthMiddleware(unittest.TestCase):
             async def run():
                 return await router._auth_middleware(request, handler)
 
-            result = asyncio.get_event_loop().run_until_complete(run())
+            result = asyncio.run(run())
             # Handler should have been called (no 401)
             self.assertEqual(result, handler_resp)
 
@@ -171,7 +171,7 @@ class TestAuthMiddleware(unittest.TestCase):
             async def run():
                 return await router._auth_middleware(request, handler)
 
-            result = asyncio.get_event_loop().run_until_complete(run())
+            result = asyncio.run(run())
             self.assertEqual(result, handler_resp)
 
 
