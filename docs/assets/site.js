@@ -15,7 +15,36 @@
   "use strict";
 
   const REPO = "https://github.com/luongnv89/m-bench/";
-  const NOISE = 8; // pts — differences under this at --samples 2 are ties
+
+  /* —— measured uncertainty: 95% Wilson per rate, Newcombe for a difference ——
+     Mirrors benchkit/stats.py exactly (issues #87, #100): a fixed point
+     threshold cannot know how many generations stand behind a number, so the
+     interval is derived from each row's `n` instead. Rows without `n` get no
+     band and no verdict — never the retired fixed-point rule. */
+  const Z95 = 1.959963984540054;
+  function wilson(k, n) {
+    if (!n || n < 1) return null;
+    k = Math.min(Math.max(k, 0), n);
+    const p = k / n, z2 = Z95 * Z95, denom = 1 + z2 / n;
+    const centre = (p + z2 / (2 * n)) / denom;
+    const half = Z95 * Math.sqrt(p * (1 - p) / n + z2 / (4 * n * n)) / denom;
+    return [Math.max(0, centre - half), Math.min(1, centre + half)];
+  }
+  const rateInterval = (p, n) => (p == null || !n) ? null : wilson(Math.round(p * n), n);
+  function newcombe(p1, n1, p2, n2) {
+    const a = rateInterval(p1, n1), b = rateInterval(p2, n2);
+    if (!a || !b) return null;
+    const k1 = Math.round(p1 * n1) / n1, k2 = Math.round(p2 * n2) / n2;
+    const d = k1 - k2;
+    return [d - Math.sqrt((k1 - a[0]) ** 2 + (b[1] - k2) ** 2),
+            d + Math.sqrt((a[1] - k1) ** 2 + (k2 - b[0]) ** 2)];
+  }
+  // pts interval of a row's own rate, or null when generations are unrecorded
+  const rowCI = (r) => {
+    const ci = rateInterval(r.score / 100, r.n);
+    return ci ? [ci[0] * 100, ci[1] * 100] : null;
+  };
+  const crossesZero = (ci) => ci && ci[0] <= 0 && ci[1] >= 0;
   const PAGE = document.body.dataset.page || "llm";
   const PAGE_SUITES = (document.body.dataset.suites || "")
     .split(",").map((s) => s.trim()).filter(Boolean);
@@ -87,13 +116,22 @@
 
   /* —— bars: one honest 0–100 axis + the leader's tie band —— */
   function barRow(o) {
-    const from = o.band ? o.band[0] : Math.max(0, o.lead - NOISE);
-    const to = o.band ? o.band[1] : o.lead;
+    // the shaded band is the leader's measured 95% Wilson interval — a row
+    // inside it cannot be told apart from the leader at a glance. Rows whose
+    // generation count is unrecorded draw no band rather than a guessed one.
+    let band = o.band || null;
+    if (!band && o.leadN) {
+      const ci = rateInterval(o.lead / 100, o.leadN);
+      if (ci) band = [ci[0] * 100, o.lead];
+    }
+    const bandHtml = band
+      ? `<span class="noise-band" style="--from:${band[0]}%;--span:${band[1] - band[0]}%"></span>`
+      : "";
     return `
       <div class="bar-row${o.isLead ? " is-lead" : ""}${o.isBest ? " is-best" : ""}" role="listitem" aria-label="${esc(o.label)}${o.isBest ? " (current best)" : ""}: ${esc(o.value)}. ${esc(o.meta)}">
         <span class="bar-label" aria-hidden="true">${esc(o.label)}${o.isBest ? '<span class="best-tag">BEST</span>' : ""}</span>
         <div class="bar-track" aria-hidden="true">
-          <span class="noise-band" style="--from:${from}%;--span:${to - from}%"></span>
+          ${bandHtml}
           <div class="bar-fill${o.alt ? " alt" : ""}" style="--w:${o.value}%;--d:${o.i * 0.08}s"></div>
         </div>
         <span class="bar-val" aria-hidden="true">${esc(o.value)}</span>
@@ -102,7 +140,7 @@
   }
 
   const TICKS = `<div class="ticks">${[0, 25, 50, 75, 100].map((t) => `<span style="--x:${t}%">${t}</span>`).join("")}</div>`;
-  const unitName = (u) => (u === "agent" ? "agent score" : u);
+  const unitName = (u) => (u === "agent" ? "agent score" : u === "solve" ? "solve rate" : u);
   const signed = (d) => (d > 0 ? "+" : d < 0 ? "−" : "±") + Math.abs(d).toFixed(1);
   const where = (r) => [r.harness, r.machine ? machineName(r.machine) : null].filter(Boolean).join(" · ");
 
@@ -140,8 +178,14 @@
       const rows = ps.map((p) => {
         const x = p.a.score, y = p.b.score, d = y - x;
         const lo = Math.min(x, y);
-        const tie = Math.abs(d) < NOISE;
-        const verdict = tie ? "tie · within noise" : d > 0 ? o.bWins : o.aWins;
+        // the 95% Newcombe interval of the difference decides; a pair whose
+        // generations are unrecorded gets no verdict rather than a guessed one
+        const ci = (p.a.n && p.b.n)
+          ? newcombe(p.b.score / 100, p.b.n, p.a.score / 100, p.a.n) : null;
+        const tie = ci ? crossesZero(ci) : false;
+        const verdict = !ci ? "generations not recorded"
+          : tie ? "tie · interval crosses zero"
+          : d > 0 ? o.bWins : o.aWins;
         return `
           <div class="db-row" role="listitem">
             <div class="db-label"><a href="${gh(p.a.report)}" rel="noopener">${esc(p.a.model)}</a><small>${esc(where(p.a))}</small></div>
@@ -251,9 +295,10 @@
     const h = data.harnessComparison;
     $("#harness-question").textContent = h.question;
     const lead = Math.max(...h.rows.map((r) => r.score));
+    const leadRow = h.rows.find((r) => r.score === lead);
     bars.innerHTML = h.rows.map((r, i) => barRow({
-      i, lead, isLead: r.score === lead, label: r.harness, value: r.score.toFixed(1),
-      meta: `solved ${r.solved.toFixed(1)}% · ${r.calls} calls · in-tok ${r.inTok} · ${r.wall}s`,
+      i, lead, leadN: leadRow && leadRow.n, isLead: r.score === lead, label: r.harness, value: r.score.toFixed(1),
+      meta: `agent ${r.agentScore != null ? r.agentScore.toFixed(1) : "n/a"} · ${r.calls} calls · in-tok ${r.inTok} · ${r.wall}s`,
       showMeta: false, // the panels below chart each of these
     })).join("");
     renderMultiples(h.rows);
@@ -346,9 +391,11 @@
       const el = $(root);
       if (!el) return;
       const lead = Math.max(...rows.map((r) => r.score));
+      const leadRow = rows.find((r) => r.score === lead);
       el.innerHTML = rows.map((r, i) => barRow({
-        i, lead, alt, isLead: r.score === lead, label: r.label, value: r.score,
+        i, lead, leadN: leadRow && leadRow.n, alt, isLead: r.score === lead, label: r.label, value: r.score,
         meta: "wall " + r.wall + "s" +
+          (r.agentScore != null ? " · agent " + r.agentScore : "") +
           (r.meanTok != null ? " · mean " + r.meanTok + " tok" : "") +
           (r.calls != null ? " · " + r.calls + " calls" : "") +
           (r.truncated ? " · " + r.truncated + " truncated" : ""),
@@ -401,8 +448,10 @@
     const tokPerSec = (r) => (r.outTok >= 10 && r.secPerQ > 0 ? Math.round(r.outTok / r.secPerQ) + " tok/s" : "tok/s n/a");
     bars.innerHTML = rows.length ? rows.map((r, i) => barRow({
       i, lead, isLead: r.score === lead, isBest: r === best, label: r.model, value: r.score.toFixed(1),
-      // V2+ shows measured uncertainty, rather than the v1 heuristic tie band.
+      // V2+ reads the leader's measured interval from the artifact; v1 derives
+      // it from the chart-level generation count (98 = 49 questions x 2 samples).
       band: s.version >= 2 && best ? best.ciBounds : null,
+      leadN: s.version >= 2 ? null : s.generations,
       meta: `${r.secPerQ}s/question · ${s.version >= 2 ? r.outTok + " reported out-tok" : tokPerSec(r)} · wall ${r.wall}s · ${r.serving} · 95% CI ${r.ci}` +
         (r.groupAcc != null ? ` · both wordings right ${r.groupAcc.toFixed(1)}%` : "") + ` — ${r.note}`,
     })).join("") : '<p class="chart-note">No models selected. Use Show all above to restore comparisons.</p>';
@@ -730,7 +779,7 @@
       rows.length + " of " + pageRows().length + " runs in view · " +
       (PAGE === "system-one" ? "benchmark v3 · 200 questions · 1 sample · 95% intervals describe scored attempts"
         : PAGE === "system-one-v2" ? "benchmark v2 · 400 questions · 95% intervals describe scored attempts"
-        : "noise " + data.noiseFloor);
+        : data.uncertainty || "95% intervals decide ties");
   }
 
   /* —— strip plot: the filtered ledger as dots, one row per suite —— */
@@ -779,9 +828,11 @@
     const perf = typeof r.speed === "number"
       ? `<br /><span class="mono">${r.speed.toFixed(1)} tok/s${r.outTok ? " · mean " + r.outTok + " out tok" : ""}${r.secs ? " · " + r.secs + " s/attempt" : ""}</span>`
       : "";
+    const ci = rowCI(r);
+    const ciHtml = ci ? `<br /><span class="mono">95% CI [${ci[0].toFixed(1)}, ${ci[1].toFixed(1)}] · n=${r.n}</span>` : "";
     tip.innerHTML = `<strong>${esc(r.model)}</strong>
       <span class="mono">${esc(where(r))} · ${esc(r.mode)} · think ${esc(r.thinking)} · ${esc(r.date)}</span><br />
-      <span class="tip-score">${r.score.toFixed(1)}</span> <span class="mono">${esc(unitName(r.unit))} · ${esc(r.suite)}</span>${perf}`;
+      <span class="tip-score">${r.score.toFixed(1)}</span> <span class="mono">${esc(unitName(r.unit))} · ${esc(r.suite)}</span>${perf}${ciHtml}`;
     tip.hidden = false;
     const box = $("#strip").getBoundingClientRect(), b = btn.getBoundingClientRect();
     const left = Math.min(Math.max(8, b.left - box.left - tip.offsetWidth / 2 + b.width / 2), box.width - tip.offsetWidth - 8);

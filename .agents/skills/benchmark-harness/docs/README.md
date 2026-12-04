@@ -71,7 +71,7 @@ collect_context.sh ──► machine, GPU contention, endpoint, harness surface
                         surface_usage.py ──► builtin / skill / mcp attribution
                                   │                (+ live-vs-isolated delta on --ab)
                                   ▼
-            conditions + agent score, calls vs par, turns, tokens, advice
+            conditions + solve rate (95% CI), efficiency, calls vs par, tokens, advice
 ```
 
 ## Notes

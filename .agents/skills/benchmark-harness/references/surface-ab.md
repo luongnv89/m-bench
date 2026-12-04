@@ -1,8 +1,8 @@
 # Surface A/B — measuring what your skills and MCP servers are worth
 
 A live run enables the whole daily surface — skills, MCP servers, plugins, settings,
-context files — and folds all of it into one agent score. That score cannot answer the
-question people actually have: **is any of this earning its keep?**
+context files — and folds all of it into one measurement. That measurement cannot answer
+the question people actually have: **is any of this earning its keep?**
 
 Two things separate "the surface helped" from "the surface sat there":
 
@@ -97,9 +97,12 @@ own names, so the A/B attributes them by name.
 
 ## Reading the delta
 
-- **Under 8 points is noise** at 1–2 samples — the repo-wide rule, and it applies here
-  twice over, since an A/B compares two noisy numbers. The script says so and asks for more
-  samples rather than declaring a winner.
+- **The 95% Newcombe interval of the solve-rate difference decides** — the same
+  `benchkit/stats.py` machinery the benchmark reports use, and it applies here twice
+  over, since an A/B compares two noisy numbers. An interval that includes zero is a
+  tie: the script says so and asks for more samples rather than declaring a winner.
+  Never apply a fixed point threshold — it cannot know how many generations stand
+  behind a number.
 - **An idle surface explains nothing.** If the usage section says zero skill/MCP calls, the
   delta is caused by something else: prompt-token overhead, context files, run-to-run
   variance. Say that plainly.
