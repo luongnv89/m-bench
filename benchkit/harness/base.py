@@ -10,6 +10,7 @@ Scoring does not change. Tasks are still scored by `check(ws)` over the final
 workspace, and par still comes from our oracle — par measures the task, not the
 harness, which is exactly what makes it a usable ruler across harnesses.
 """
+
 import os
 import shutil
 import tempfile
@@ -22,6 +23,7 @@ from ..agentic.env import Workspace, materialise
 @dataclass
 class HarnessResult:
     """What a harness did, normalised across implementations."""
+
     tool_calls: int = 0
     failed_calls: int = 0
     turns: int = 0
@@ -42,6 +44,7 @@ class HarnessConfig:
     carries only what is genuinely its own — claude-code's tool pinning,
     opencode's variant, pi's agent directory.
     """
+
     provider: str | None = None
     model: str | None = None
     base_url: str | None = None
@@ -57,10 +60,48 @@ class HarnessConfig:
     live: bool = False
 
 
+#: one cheap prompt used to prove the harness can start before a suite begins.
+#: It deliberately asks for no tool use: the probe measures launch wiring and
+#: authentication, not task competence.
+PREFLIGHT_PROMPT = "Reply with exactly: ok. Do not use tools or change files."
+
+#: a probe must catch launch failures quickly; it is not a task attempt
+PREFLIGHT_TIMEOUT = 120
+
+
 class Harness:
     """Run a prompt against a real directory and leave the result on disk."""
 
     name = "abstract"
+
+    def preflight(self, timeout=PREFLIGHT_TIMEOUT, thinking=False):
+        """(ok, detail) — launch one minimal prompt in a disposable workspace.
+
+        `available()` is deliberately static and cheap: it answers whether the
+        binary, model and endpoint shape look usable. This probe is the dynamic
+        check. It runs the adapter exactly as a task would run — same prepare()
+        staging, argv, environment, cwd and sandbox — so authentication errors
+        and launch-time EPERM are found before a suite writes pages of zero-turn
+        failures. A probe that returns no turn and no tool call is a failed
+        launch even when the process exits cleanly.
+        """
+        container = tempfile.mkdtemp(prefix=f"benchkit-{self.name}-preflight-")
+        try:
+            workdir = self.prepare(container)
+            res = self.run(workdir, PREFLIGHT_PROMPT, timeout=timeout, thinking=thinking)
+            if res.stop_reason in ("error", "timeout"):
+                detail = res.error or res.stop_reason
+                return False, f"one-prompt probe failed: {detail}"
+            if not res.turns and not res.tool_calls:
+                return False, (
+                    "one-prompt probe produced no turns or tool calls; "
+                    "the harness did not start working"
+                )
+            return True, "one-prompt probe completed"
+        except Exception as e:  # noqa: BLE001 — preflight must turn wiring crashes into a user error
+            return False, f"one-prompt probe could not run: {type(e).__name__}: {e}"
+        finally:
+            shutil.rmtree(container, ignore_errors=True)
 
     def probe(self):
         """(ok, detail) — is the harness itself installed and configured?
@@ -131,29 +172,43 @@ def run_task(harness, task, sample, timeout=900, thinking=False, keep_dir=False)
             solved = False
 
         from ..agentic.loop import _no_tool_calls, par_calls
+
         # A model that replies in prose with no tool calls has not done any work.
         solved, extra = _no_tool_calls(solved, hr.tool_calls)
         if extra:
             solved = False
             detail = extra
         par = par_calls(task)
-        efficiency = (min(1.0, par / hr.tool_calls)
-                      if (solved and par and hr.tool_calls) else (1.0 if solved else None))
+        efficiency = (
+            min(1.0, par / hr.tool_calls)
+            if (solved and par and hr.tool_calls)
+            else (1.0 if solved else None)
+        )
         return dict(
-            task=task["id"], difficulty=task["difficulty"], sample=sample,
-            passed=bool(solved), error=hr.error or ("" if solved else str(detail)[:200]),
+            task=task["id"],
+            difficulty=task["difficulty"],
+            sample=sample,
+            passed=bool(solved),
+            error=hr.error or ("" if solved else str(detail)[:200]),
             harness=harness.name,
-            turns=hr.turns, tool_calls=hr.tool_calls, failed_calls=hr.failed_calls,
-            malformed_args=0, unknown_tools=0,
+            turns=hr.turns,
+            tool_calls=hr.tool_calls,
+            failed_calls=hr.failed_calls,
+            malformed_args=0,
+            unknown_tools=0,
             valid_call_rate=((hr.tool_calls - hr.failed_calls) / hr.tool_calls)
-            if hr.tool_calls else None,
-            par_calls=par, efficiency=efficiency,
+            if hr.tool_calls
+            else None,
+            par_calls=par,
+            efficiency=efficiency,
             stop_reason=hr.stop_reason,
-            completion_tokens=hr.output_tokens, input_tokens=hr.input_tokens,
+            completion_tokens=hr.output_tokens,
+            input_tokens=hr.input_tokens,
             reasoning_tokens=hr.reasoning_tokens,
             elapsed=elapsed,
             tok_s=(hr.output_tokens / elapsed) if hr.output_tokens and elapsed else None,
-            ttft=None, trace=hr.trace,
+            ttft=None,
+            trace=hr.trace,
             workdir=workdir if keep_dir else None,
         )
     finally:
@@ -166,8 +221,11 @@ def _read_back(workdir, max_bytes=1_000_000, exclude=()):
     out = {}
     exclude = set(exclude)
     for root, dirs, names in os.walk(workdir):
-        dirs[:] = [d for d in dirs if d not in
-                   (".git", "__pycache__", ".pi", ".claude", "node_modules", ".venv")]
+        dirs[:] = [
+            d
+            for d in dirs
+            if d not in (".git", "__pycache__", ".pi", ".claude", "node_modules", ".venv")
+        ]
         for n in names:
             full = os.path.join(root, n)
             rel = os.path.relpath(full, workdir)
@@ -179,5 +237,5 @@ def _read_back(workdir, max_bytes=1_000_000, exclude=()):
                 with open(full) as f:
                     out[rel] = f.read()
             except (OSError, UnicodeDecodeError):
-                continue          # binary or unreadable: not part of the workspace
+                continue  # binary or unreadable: not part of the workspace
     return out
