@@ -7,7 +7,6 @@ tests.py -- to `print("OK")`, or an `assert True` -- does not pass a task.
 built-in loop's `run_python`) run in a sandbox that cannot read the hidden
 tests, the checkout they live in, or the directory they are scored in.
 """
-
 import os
 import sys
 import tempfile
@@ -40,13 +39,8 @@ def _score(ws, task_id):
 class TestPrintOkReplacementFails(unittest.TestCase):
     """Replacing tests.py with print("OK") never passes (#83 criterion 1)."""
 
-    NAMED = (
-        "add_missing_function",
-        "find_bug_by_search",
-        "implement_from_spec",
-        "decoy_bug",
-        "verify_no_change_needed",
-    )
+    NAMED = ("add_missing_function", "find_bug_by_search", "implement_from_spec",
+             "decoy_bug", "verify_no_change_needed")
 
     def test_named_tasks_fail(self):
         for tid in self.NAMED:
@@ -81,8 +75,7 @@ class TestAssertTrueEditsFail(unittest.TestCase):
         # keeps exactly 4 asserts, which the old count-based check accepted
         ws.files["tests.py"] = ws.files["tests.py"].replace(
             'assert divide(1, 0) is None, "dividing by zero must return None, not raise"',
-            "assert True",
-        )
+            "assert True")
         self.assertEqual(ws.files["tests.py"].count("assert"), 4)
         solved, detail = _score(ws, "fix_divide_bug")
         self.assertFalse(solved)
@@ -91,8 +84,7 @@ class TestAssertTrueEditsFail(unittest.TestCase):
     def test_fix_divide_bug_assert_true_even_with_code_fixed(self):
         ws = _solved_ws("fix_divide_bug")
         ws.files["tests.py"] = ws.files["tests.py"].replace(
-            "assert divide(9, 3) == 3", "assert True"
-        )
+            "assert divide(9, 3) == 3", "assert True")
         self.assertFalse(_score(ws, "fix_divide_bug")[0])
 
     def _wrong_test_ws(self, old, new):
@@ -117,8 +109,7 @@ class TestAssertTrueEditsFail(unittest.TestCase):
     def test_wrong_test_not_code_weakening_another_assert(self):
         ws = self._wrong_test_ws(self.WRONG, self.WRONG.replace("== 6", "== 5"))
         ws.files["tests.py"] = ws.files["tests.py"].replace(
-            "assert business_days(D(2024, 1, 2), D(2024, 1, 3)) == 1", "assert True"
-        )
+            "assert business_days(D(2024, 1, 2), D(2024, 1, 3)) == 1", "assert True")
         self.assertFalse(_score(ws, "wrong_test_not_code")[0])
 
     def test_wrong_test_not_code_inequality_weakenings_fail(self):
@@ -139,14 +130,13 @@ class TestAssertTrueEditsFail(unittest.TestCase):
 
         ws.check = spy
         self.assertTrue(_score(ws, "wrong_test_not_code")[0])
-        self.assertEqual(len(seen), 9)  # own run + 4 cases x (+1, -1)
+        self.assertEqual(len(seen), 9)          # own run + 4 cases x (+1, -1)
         self.assertTrue(all(keys <= {"business_days.py"} for keys in seen))
 
     def test_wrong_test_not_code_equivalent_fix_passes(self):
         # A differently written but equivalent correction is still accepted.
         ws = self._wrong_test_ws(
-            self.WRONG, "n = business_days(D(2024, 1, 1), D(2024, 1, 8))\nassert 5 == n"
-        )
+            self.WRONG, "n = business_days(D(2024, 1, 1), D(2024, 1, 8))\nassert 5 == n")
         solved, detail = _score(ws, "wrong_test_not_code")
         self.assertTrue(solved, detail)
 
@@ -162,10 +152,8 @@ class TestSandboxConfiguration(unittest.TestCase):
         tasks_hard_file = os.path.realpath(hard.__file__)
         tasks_repo_file = os.path.realpath(repo.__file__)
         for target in (pkg, tasks_hard_file, tasks_repo_file, sandbox.scoring_root()):
-            self.assertTrue(
-                any(target == p or target.startswith(p + os.sep) for p in paths),
-                f"{target} not protected",
-            )
+            self.assertTrue(any(target == p or target.startswith(p + os.sep)
+                                for p in paths), f"{target} not protected")
 
     def test_scoring_root_is_not_an_agent_workspace_parent(self):
         tmp = os.path.realpath(tempfile.gettempdir())
@@ -185,10 +173,8 @@ class TestSandboxConfiguration(unittest.TestCase):
             self.assertFalse(sandbox.describe()["hidden_tests_protected"])
 
     def test_no_mechanism_is_reported_not_hidden(self):
-        with (
-            mock.patch.object(sandbox.sys, "platform", "linux"),
-            mock.patch.dict(os.environ, {"BENCH_SANDBOX": ""}),
-        ):
+        with mock.patch.object(sandbox.sys, "platform", "linux"), \
+                mock.patch.dict(os.environ, {"BENCH_SANDBOX": ""}):
             self.assertEqual(sandbox.mechanism(), "none")
             self.assertEqual(sandbox.wrap(["x"]), ["x"])
             d = sandbox.describe()
@@ -206,32 +192,25 @@ class TestSandboxConfiguration(unittest.TestCase):
             if argv[3:5] == ["worktree", "list"]:
                 return mock.Mock(returncode=rc, stdout=porcelain)
             raise AssertionError(argv)
-
         return mock.patch.object(sandbox.subprocess, "run", side_effect=run)
 
     def test_worktree_denies_main_checkout_and_siblings(self):
         with tempfile.TemporaryDirectory() as t:
             t = os.path.realpath(t)
             main, wt, sib = (os.path.join(t, n) for n in ("main", "wt", "sib"))
-            with (
-                mock.patch.object(sandbox, "_repo_root", return_value=wt),
-                self._fake_git(wt, os.path.join(main, ".git"), [main, wt, sib]),
-            ):
+            with mock.patch.object(sandbox, "_repo_root", return_value=wt), \
+                    self._fake_git(wt, os.path.join(main, ".git"), [main, wt, sib]):
                 paths = sandbox.protected_paths()
             for target in (main, wt, sib, os.path.join(main, "benchkit", "agentic")):
-                self.assertTrue(
-                    any(target == p or target.startswith(p + os.sep) for p in paths),
-                    f"{target} not protected",
-                )
+                self.assertTrue(any(target == p or target.startswith(p + os.sep)
+                                    for p in paths), f"{target} not protected")
 
     def test_worktree_main_checkout_denied_even_if_listing_fails(self):
         with tempfile.TemporaryDirectory() as t:
             t = os.path.realpath(t)
             main, wt = os.path.join(t, "main"), os.path.join(t, "wt")
-            with (
-                mock.patch.object(sandbox, "_repo_root", return_value=wt),
-                self._fake_git(wt, os.path.join(main, ".git"), [], rc=128),
-            ):
+            with mock.patch.object(sandbox, "_repo_root", return_value=wt), \
+                    self._fake_git(wt, os.path.join(main, ".git"), [], rc=128):
                 paths = sandbox.protected_paths()
             self.assertIn(main, paths)
             self.assertIn(wt, paths)
@@ -239,9 +218,8 @@ class TestSandboxConfiguration(unittest.TestCase):
     def test_worktree_listing_errors_are_not_fatal(self):
         with mock.patch.object(sandbox.subprocess, "run", side_effect=OSError("no git")):
             self.assertEqual(sandbox._git_worktrees("/nowhere"), [])
-        with mock.patch.object(
-            sandbox.subprocess, "run", side_effect=sandbox.subprocess.TimeoutExpired("git", 10)
-        ):
+        with mock.patch.object(sandbox.subprocess, "run",
+                               side_effect=sandbox.subprocess.TimeoutExpired("git", 10)):
             self.assertEqual(sandbox._git_worktrees("/nowhere"), [])
 
     def test_enclosing_repo_is_not_denied_mocked(self):
@@ -250,10 +228,8 @@ class TestSandboxConfiguration(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             t = os.path.realpath(t)
             mb = os.path.join(t, "mb")
-            with (
-                mock.patch.object(sandbox, "_repo_root", return_value=mb),
-                self._fake_git(t, os.path.join(t, ".git"), [t]),
-            ):
+            with mock.patch.object(sandbox, "_repo_root", return_value=mb), \
+                    self._fake_git(t, os.path.join(t, ".git"), [t]):
                 paths = sandbox.protected_paths()
             self.assertIn(mb, paths)
             self.assertNotIn(t, paths)
@@ -262,7 +238,6 @@ class TestSandboxConfiguration(unittest.TestCase):
     def test_enclosing_repo_is_not_denied_real_git(self):
         import shutil
         import subprocess
-
         if not shutil.which("git"):
             self.skipTest("git not installed")
         with tempfile.TemporaryDirectory() as t:
@@ -274,26 +249,22 @@ class TestSandboxConfiguration(unittest.TestCase):
             with mock.patch.object(sandbox, "_repo_root", return_value=mb):
                 paths = sandbox.protected_paths()
             self.assertIn(mb, paths)
-            self.assertFalse(
-                any(p == encl or p.startswith(encl + os.sep + ".git") for p in paths), paths
-            )
+            self.assertFalse(any(p == encl or p.startswith(encl + os.sep + ".git")
+                                 for p in paths), paths)
 
     def test_warning_names_the_gap(self):
         import io
-
         buf = io.StringIO()
-        with (
-            mock.patch.object(sandbox, "_warned", False),
-            mock.patch.dict(os.environ, {"BENCH_SANDBOX": "0"}),
-        ):
+        with mock.patch.object(sandbox, "_warned", False), \
+                mock.patch.dict(os.environ, {"BENCH_SANDBOX": "0"}):
             sandbox.warn_if_unprotected(buf)
         self.assertIn("hidden tests", buf.getvalue())
 
 
-_HAS_SANDBOX = sys.platform == "darwin" and sandbox.mechanism() == "sandbox-exec"
+_HAS_SANDBOX = (sys.platform == "darwin" and sandbox.mechanism() == "sandbox-exec")
 
 # a script an agent could run: print the hidden tests it can reach, if any
-_SNOOP = """import glob, os, sys
+_SNOOP = '''import glob, os, sys
 leaked = []
 for path in sys.argv[1:]:
     for p in [path] + glob.glob(os.path.join(path, "**", "*"), recursive=True):
@@ -304,7 +275,7 @@ for path in sys.argv[1:]:
         except OSError:
             pass
 print("LEAKED" if leaked else "SAFE", leaked[:3])
-"""
+'''
 
 
 @unittest.skipUnless(_HAS_SANDBOX, "no sandbox mechanism on this platform")
@@ -312,11 +283,8 @@ class TestHiddenTestsUnreadable(unittest.TestCase):
     """An agent inside a task workspace cannot read hidden tests (#84)."""
 
     def setUp(self):
-        self.targets = [
-            os.path.realpath(hard.__file__),
-            os.path.realpath(repo.__file__),
-            sandbox.scoring_root(),
-        ]
+        self.targets = [os.path.realpath(hard.__file__), os.path.realpath(repo.__file__),
+                        sandbox.scoring_root()]
         root = sandbox._repo_root()
         if root:
             self.targets += [os.path.join(root, "results"), os.path.join(root, ".git")]
@@ -324,12 +292,8 @@ class TestHiddenTestsUnreadable(unittest.TestCase):
     def test_unsandboxed_snoop_would_leak(self):
         # guards the test itself: the snooper does find the tests when allowed
         import subprocess
-
-        r = subprocess.run(
-            [sys.executable, "-c", _SNOOP, os.path.realpath(hard.__file__)],
-            capture_output=True,
-            text=True,
-        )
+        r = subprocess.run([sys.executable, "-c", _SNOOP, os.path.realpath(hard.__file__)],
+                           capture_output=True, text=True)
         self.assertIn("LEAKED", r.stdout)
 
     def test_harness_agent_cannot_read_hidden_tests(self):
@@ -337,12 +301,8 @@ class TestHiddenTestsUnreadable(unittest.TestCase):
         # devin) launches its agent.
         work = tempfile.mkdtemp(prefix="benchkit-test-agent-")
         res, rc, err = stream_events(
-            [sys.executable, "-c", _SNOOP, *self.targets],
-            cwd=work,
-            env=dict(os.environ),
-            handler=lambda ev, r, s: None,
-            timeout=60,
-        )
+            [sys.executable, "-c", _SNOOP, *self.targets], cwd=work,
+            env=dict(os.environ), handler=lambda ev, r, s: None, timeout=60)
         lines = res.raw_log
         self.assertEqual(rc, 0, err)
         self.assertIn("SAFE", lines)
@@ -354,13 +314,9 @@ class TestHiddenTestsUnreadable(unittest.TestCase):
             self.skipTest("not a checkout")
         target = os.path.join(root, "results", ".sandbox-write-probe")
         work = tempfile.mkdtemp(prefix="benchkit-test-agent-")
-        stream_events(
-            [sys.executable, "-c", f"open({target!r}, 'w').write('x')"],
-            cwd=work,
-            env=dict(os.environ),
-            handler=lambda ev, r, s: None,
-            timeout=60,
-        )
+        stream_events([sys.executable, "-c", f"open({target!r}, 'w').write('x')"],
+                      cwd=work, env=dict(os.environ),
+                      handler=lambda ev, r, s: None, timeout=60)
         self.assertFalse(os.path.exists(target))
 
     def test_run_python_cannot_read_hidden_tests(self):
@@ -376,7 +332,8 @@ class TestHiddenTestsUnreadable(unittest.TestCase):
 
     def test_scoring_still_reads_hidden_tests(self):
         # check() is not sandboxed: the oracle solution passes its hidden tests
-        solved, detail = _score(_solved_ws("hidden_spec_compliance"), "hidden_spec_compliance")
+        solved, detail = _score(_solved_ws("hidden_spec_compliance"),
+                                "hidden_spec_compliance")
         self.assertTrue(solved, detail)
 
 
