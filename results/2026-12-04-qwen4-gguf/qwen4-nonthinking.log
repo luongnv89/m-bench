@@ -1,0 +1,109 @@
+suite=all (28 tasks)  qwen4-udq4kxl-think-off
+endpoint=http://127.0.0.1:8803/v1  samples=2  concurrency=4
+
+  PASS  two_sum              s0     73tok    3.3s  22.3tok/s
+  PASS  two_sum              s1     73tok    3.3s  21.9tok/s
+  PASS  roman                s0    163tok    5.4s  29.9tok/s
+  PASS  roman                s1    164tok    5.7s  28.6tok/s
+  PASS  balanced             s0     93tok    3.0s  31.0tok/s
+  PASS  balanced             s1     95tok    3.0s  31.5tok/s
+  PASS  word_freq            s0     91tok    3.1s  29.5tok/s
+  PASS  word_freq            s1     91tok    2.8s  32.3tok/s
+  PASS  lru_cache            s1    141tok    3.6s  38.9tok/s
+  PASS  merge_intervals      s1    114tok    3.1s  36.8tok/s
+  PASS  merge_intervals      s0    114tok    3.1s  36.8tok/s
+  PASS  lru_cache            s0    260tok    7.2s  35.9tok/s
+  PASS  edit_distance        s0    153tok    4.5s  34.0tok/s
+  PASS  edit_distance        s1    153tok    4.5s  33.7tok/s
+  PASS  version_cmp          s0    147tok    4.0s  37.1tok/s
+  PASS  flatten_json         s0    267tok    8.4s  32.0tok/s
+  PASS  version_cmp          s1    157tok    4.5s  34.6tok/s
+  PASS  retry_decorator      s0    128tok    4.2s  30.6tok/s
+  PASS  flatten_json         s1    300tok    9.6s  31.3tok/s
+  PASS  retry_decorator      s1     94tok    3.1s  29.9tok/s
+  PASS  sql_parse            s0    196tok    5.6s  34.7tok/s
+  PASS  topo_sort            s1    192tok    5.1s  37.6tok/s
+  PASS  topo_sort            s0    196tok    5.6s  35.2tok/s
+  PASS  sql_parse            s1    202tok    6.8s  29.6tok/s
+  PASS  word_ladder          s0    172tok    5.3s  32.2tok/s
+  PASS  word_ladder          s1    170tok    5.2s  32.7tok/s
+  PASS  diff_lines           s0    364tok    9.4s  38.9tok/s
+  PASS  diff_lines           s1    323tok    8.3s  38.9tok/s
+  PASS  rate_limiter         s0    163tok    4.6s  35.1tok/s
+  PASS  rate_limiter         s1    158tok    4.4s  35.7tok/s
+  PASS  expr_eval            s0    715tok   19.2s  37.2tok/s
+  PASS  regex_match          s1    283tok    7.5s  37.7tok/s
+  PASS  expr_eval            s1    974tok   26.2s  37.1tok/s
+  PASS  regex_match          s0    359tok   10.4s  34.4tok/s
+  PASS  weighted_intervals   s1    241tok    7.2s  33.6tok/s
+  FAIL  weighted_intervals   s0    486tok   14.2s  34.3tok/s   <AssertionError>
+  PASS  topo_batches         s0    353tok    9.8s  36.2tok/s
+  PASS  topo_batches         s1    337tok    9.1s  37.1tok/s
+  PASS  wrap_min_raggedness  s0    549tok   15.9s  34.4tok/s
+  FAIL  unify                s0    477tok   13.4s  35.5tok/s   <AssertionError>
+  FAIL  json5_parse          s0   1713tok   44.7s  38.3tok/s   <UnboundLocalError: cannot access local variable 'pos' where it is not >
+  FAIL  json5_parse          s1   1758tok   45.8s  38.4tok/s   <UnboundLocalError: cannot access local variable 'pos' where it is not >
+  FAIL  wrap_min_raggedness  s1   1055tok   31.4s  33.5tok/s   <IndexError: list index out of range>
+  FAIL  range_module         s1    497tok   14.1s  35.2tok/s   <AssertionError>
+  FAIL  unify                s1    624tok   16.9s  36.8tok/s   <NameError: name 'is_var' is not defined>
+  FAIL  range_module         s0    735tok   20.7s  35.5tok/s   <AssertionError>
+  PASS  cron_next            s0    703tok   19.5s  36.1tok/s
+  PASS  bigint_div           s0    566tok   15.8s  35.9tok/s
+  FAIL  cron_next            s1   1001tok   27.5s  36.5tok/s   <ValueError: invalid literal for int() with base 10: '*'>
+  FAIL  bigint_div           s1    862tok   24.2s  35.6tok/s   <TypeError: can only concatenate str (not "int") to str>
+  FAIL  tx_dict              s0    867tok   24.3s  35.7tok/s   <AssertionError>
+  FAIL  tx_dict              s1    922tok   26.1s  35.3tok/s   <RecursionError: maximum recursion depth exceeded>
+  FAIL  running_median       s0    622tok   17.3s  35.9tok/s   <IndexError: list assignment index out of range>
+  FAIL  sql_select           s0   2518tok   58.7s  42.9tok/s   <ValueError: Unexpected token at position None>
+  PASS  running_median       s1   2015tok   46.6s  43.2tok/s
+  FAIL  sql_select           s1   2658tok   62.1s  42.8tok/s   <ValueError: Unexpected character at position 7: '*'>
+
+================================================================
+solve rate             73.2 %  (95% CI 60.4–83.0, n=56)
+tokens / task          149 in / 516 out
+time / task            13.9 s
+by difficulty          easy=100.0%  medium=93.8%  hard=56.2%
+wall                   208 s
+mean output tokens     516
+truncated / errored    0 / 0
+================================================================
+
+written to results/2026-12-04-qwen4-gguf/qwen4-udq4kxl-think-off.json
+suite=agentic-hard (8 tasks)  qwen4-udq4kxl-agentic-off
+endpoint=http://127.0.0.1:8803/v1  samples=2  concurrency=4
+
+  PASS  cascading_failures       s1   5 turns  10 calls (0 failed) finished        784tok   32.4s
+  PASS  cascading_failures       s0   9 turns  15 calls (0 failed) finished        778tok   33.3s
+  PASS  hidden_spec_compliance   s0   3 turns   6 calls (0 failed) finished        948tok   37.8s
+  PASS  hidden_spec_compliance   s1   9 turns  11 calls (0 failed) finished       1085tok   45.1s
+  PASS  decoy_bug                s1   8 turns  10 calls (0 failed) finished        377tok   18.7s
+  PASS  decoy_bug                s0   8 turns  10 calls (0 failed) finished        524tok   24.9s
+  PASS  api_migration            s1  11 turns  16 calls (0 failed) finished        939tok   38.3s
+  PASS  api_migration            s0  10 turns  18 calls (0 failed) finished       1143tok   46.4s
+  PASS  generalise_migration     s0  12 turns  15 calls (0 failed) finished       2413tok   78.8s
+  PASS  generalise_migration     s1  23 turns  25 calls (1 failed) finished       3142tok  110.6s
+  PASS  conflicting_docs         s0  13 turns  17 calls (0 failed) no_tool_call   2687tok   94.8s
+  PASS  conflicting_docs         s1  18 turns  25 calls (0 failed) finished       1927tok   70.1s
+  PASS  perf_budget              s0  22 turns  23 calls (0 failed) finished       5427tok  236.2s
+  PASS  perf_budget              s1  25 turns  26 calls (0 failed) max_turns      5820tok  239.8s
+  FAIL  wrong_test_not_code      s0  25 turns  28 calls (0 failed) max_turns       858tok   43.8s   <AssertionError>
+  PASS  wrong_test_not_code      s1  14 turns  16 calls (1 failed) finished       1516tok   47.7s
+
+================================================================
+solve rate             93.8 %  (95% CI 71.7–98.9, n=16)
+efficiency             41.8 %  (par / calls, solved tasks only; reported separately)
+tokens / task          37,377 in / 1,898 out
+time / task            74.9 s
+by difficulty          hard=93.8%
+wall                   313 s
+mean output tokens     1898
+truncated / errored    0 / 0
+agent score            39.2   (composite solve x efficiency; does not rank)
+mean calls vs par      16.9 vs 5.9
+mean turns / calls     13.4 / 16.9
+valid tool-call rate   99.3 %
+malformed / unknown    0 / 0
+turn-limit / stalled   2 / 1
+================================================================
+
+written to results/2026-12-04-qwen4-gguf/qwen4-udq4kxl-agentic-off.json

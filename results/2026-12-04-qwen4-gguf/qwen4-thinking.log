@@ -1,0 +1,109 @@
+suite=all (28 tasks)  qwen4-udq4kxl-think-on
+endpoint=http://127.0.0.1:8803/v1  samples=2  concurrency=4
+
+  PASS  two_sum              s1     87tok    2.5s  34.4tok/s
+  PASS  two_sum              s0     92tok    2.8s  33.1tok/s
+  PASS  roman                s1    260tok    6.4s  40.8tok/s
+  PASS  roman                s0    259tok    6.4s  40.7tok/s
+  PASS  balanced             s1    193tok    5.3s  36.5tok/s
+  PASS  balanced             s0    256tok    7.4s  34.7tok/s
+  PASS  word_freq            s1    287tok    7.4s  38.5tok/s
+  PASS  word_freq            s0    419tok   10.5s  40.0tok/s
+  PASS  merge_intervals      s0    238tok    5.8s  40.9tok/s
+  PASS  merge_intervals      s1    290tok    6.8s  42.6tok/s
+  PASS  lru_cache            s0    693tok   16.7s  41.4tok/s
+  PASS  lru_cache            s1    674tok   16.0s  42.0tok/s
+  PASS  edit_distance        s0    290tok    7.1s  40.6tok/s
+  PASS  edit_distance        s1    299tok    7.6s  39.4tok/s
+  PASS  version_cmp          s0    544tok   12.7s  42.8tok/s
+  PASS  version_cmp          s1    411tok    9.0s  45.8tok/s
+  PASS  retry_decorator      s0    504tok   12.5s  40.2tok/s
+  PASS  retry_decorator      s1    510tok   12.2s  41.7tok/s
+  PASS  flatten_json         s0   2004tok   51.1s  39.2tok/s
+  PASS  sql_parse            s0   1668tok   43.6s  38.3tok/s
+  PASS  topo_sort            s0   1105tok   27.9s  39.6tok/s
+  PASS  flatten_json         s1   3053tok   83.4s  36.6tok/s
+  PASS  topo_sort            s1    710tok   18.1s  39.3tok/s
+  PASS  word_ladder          s0    762tok   19.3s  39.5tok/s
+  PASS  sql_parse            s1   3547tok   85.7s  41.4tok/s
+  PASS  word_ladder          s1   1390tok   35.2s  39.5tok/s
+  PASS  expr_eval            s1   2597tok   63.4s  41.0tok/s
+  PASS  expr_eval            s0   3115tok   77.0s  40.4tok/s
+  FAIL  rate_limiter         s1    899tok   23.3s  38.6tok/s   <TypeError: sequence index must be integer, not 'slice'>
+  PASS  rate_limiter         s0   1730tok   46.3s  37.4tok/s
+  PASS  regex_match          s0    841tok   20.9s  40.2tok/s
+  PASS  diff_lines           s1   3802tok   99.3s  38.3tok/s
+  PASS  weighted_intervals   s0    607tok   16.3s  37.3tok/s
+  PASS  regex_match          s1    838tok   22.6s  37.1tok/s
+  PASS  weighted_intervals   s1    683tok   17.2s  39.7tok/s
+  PASS  diff_lines           s0   4913tok  128.3s  38.3tok/s
+  PASS  topo_batches         s1   1237tok   30.3s  40.8tok/s
+  PASS  topo_batches         s0   2180tok   57.1s  38.2tok/s
+  PASS  json5_parse          s1   4540tok  106.7s  42.6tok/s
+  PASS  json5_parse          s0   5718tok  137.8s  41.5tok/s
+  PASS  wrap_min_raggedness  s0   4447tok  117.8s  37.8tok/s
+  FAIL  unify                s0   4815tok  125.0s  38.5tok/s   <AssertionError>
+  PASS  wrap_min_raggedness  s1   7995tok  217.7s  36.7tok/s
+  PASS  unify                s1   6144tok  165.1s  37.2tok/s
+  PASS  range_module         s1   5646tok  145.5s  38.8tok/s
+  FAIL  cron_next            s1   4085tok  107.4s  38.0tok/s   <AssertionError>
+  FAIL  cron_next            s0   5365tok  146.5s  36.6tok/s   <AssertionError>
+  PASS  bigint_div           s1   5080tok  131.3s  38.7tok/s
+  PASS  range_module         s0  15031tok  398.1s  37.8tok/s
+  PASS  tx_dict              s0   5451tok  147.7s  36.9tok/s
+  PASS  bigint_div           s0   7512tok  202.3s  37.1tok/s
+  PASS  tx_dict              s1   5985tok  160.8s  37.2tok/s
+  FAIL  sql_select           s1  12964tok  331.8s  39.1tok/s   <IndexError: list index out of range>
+  PASS  sql_select           s0  15827tok  398.3s  39.7tok/s
+  PASS  running_median       s0  15895tok  417.1s  38.1tok/s
+  FAIL  running_median       s1  16000tok  371.6s  43.1tok/s   <SyntaxError: unterminated triple-quoted string literal (detected at li>
+
+================================================================
+solve rate             89.3 %  (95% CI 78.5–95.0, n=56)
+tokens / task          148 in / 3,437 out
+time / task            88.4 s
+by difficulty          easy=100.0%  medium=93.8%  hard=84.4%
+wall                   1326 s
+mean output tokens     3437
+truncated / errored    1 / 0
+================================================================
+
+written to results/2026-12-04-qwen4-gguf/qwen4-udq4kxl-think-on.json
+suite=agentic-hard (8 tasks)  qwen4-udq4kxl-agentic-on
+endpoint=http://127.0.0.1:8803/v1  samples=2  concurrency=4
+
+  PASS  cascading_failures       s1   6 turns  10 calls (0 failed) finished        644tok   25.4s
+  PASS  cascading_failures       s0   6 turns  10 calls (0 failed) finished        667tok   25.5s
+  PASS  decoy_bug                s0   5 turns   8 calls (0 failed) finished        405tok   13.1s
+  PASS  decoy_bug                s1   5 turns   8 calls (0 failed) finished        529tok   17.6s
+  PASS  api_migration            s1   8 turns  14 calls (0 failed) finished        872tok   28.3s
+  PASS  hidden_spec_compliance   s1   6 turns   8 calls (0 failed) finished       2213tok   77.8s
+  PASS  api_migration            s0  19 turns  26 calls (0 failed) finished       1867tok   66.5s
+  PASS  generalise_migration     s0   7 turns   8 calls (1 failed) finished        750tok   25.2s
+  PASS  hidden_spec_compliance   s0  17 turns  20 calls (1 failed) finished       4379tok  145.0s
+  PASS  generalise_migration     s1   7 turns   8 calls (1 failed) finished        862tok   30.0s
+  PASS  conflicting_docs         s0   6 turns  12 calls (0 failed) finished        725tok   25.4s
+  PASS  wrong_test_not_code      s0   6 turns   8 calls (0 failed) finished        682tok   22.5s
+  PASS  perf_budget              s1  13 turns  17 calls (2 failed) finished       3466tok  124.6s
+  PASS  wrong_test_not_code      s1  11 turns  13 calls (0 failed) finished       1578tok   43.3s
+  PASS  conflicting_docs         s1  11 turns  16 calls (0 failed) finished       2575tok   77.1s
+  PASS  perf_budget              s0  10 turns  12 calls (0 failed) finished       5053tok  169.2s
+
+================================================================
+solve rate             100.0 %  (95% CI 80.6–100.0, n=16)
+efficiency             55.0 %  (par / calls, solved tasks only; reported separately)
+tokens / task          15,761 in / 1,704 out
+time / task            57.3 s
+by difficulty          hard=100.0%
+wall                   241 s
+mean output tokens     1704
+truncated / errored    0 / 0
+agent score            55.0   (composite solve x efficiency; does not rank)
+mean calls vs par      12.4 vs 5.9
+mean turns / calls     8.9 / 12.4
+valid tool-call rate   97.5 %
+malformed / unknown    0 / 0
+turn-limit / stalled   0 / 0
+================================================================
+
+written to results/2026-12-04-qwen4-gguf/qwen4-udq4kxl-agentic-on.json

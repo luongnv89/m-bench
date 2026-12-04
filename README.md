@@ -15,36 +15,19 @@ thinking mode, and the coding agent you actually run — and ends in a config yo
 
 ## Best recipe right now
 
-**Qwen3.6-35B-A3B-NVFP4 on vLLM, thinking off.** Won the 2026-08-20 round and tops every
-suite it has been run on.
-
-```bash
-./bench apply qwen3.6-35b-a3b-nvfp4 --restart   # serving host only; restarts vllm-qwen
-```
+**Qwen4-35B-A3B UD-Q4_K_XL on llama.cpp, thinking ON.** It won the 2026-12-04 head-to-head on the DGX Spark and is now what serves behind `montimage-dgx-spark` there. The recipe is [`configs/qwen4-35b-a3b-gguf-llamacpp.sh`](configs/qwen4-35b-a3b-gguf-llamacpp.sh); it is a llama.cpp service recipe, not a `bench apply` vLLM config.
 
 | | |
 |---|---|
-| Weights | `unsloth/Qwen3.6-35B-A3B-NVFP4` — MoE, ~3B active |
-| Serving | vLLM TP1, 262k ctx, fp8 KV cache, MTP speculative decoding (k=2), prefix caching |
-| Memory | `--gpu-memory-utilization 0.62` — ~74 GB of the 119 GB unified pool |
-| Recipe | [`configs/qwen3.6-35b-a3b-nvfp4.sh`](configs/qwen3.6-35b-a3b-nvfp4.sh) |
-| `core16` + `hard12` | **82.1 %** pass@1 thinking-on · 80.4 % thinking-off ([report](results/2026-08-20-ornith-vs-qwen3.6/REPORT.md)) |
-| `agentic` | **100 %** solved · 95–97 % valid tool calls ([report](results/2026-08-20-agentic-baseline/REPORT.md)) |
-| `agentic-hard` | **agent score 54.6** thinking-on · 50.1 thinking-off ([report](results/2026-08-20-agentic-hard/REPORT.md)) |
-| Throughput | ~35–48 tok/s per stream · ~122–187 tok/s aggregate at concurrency 4 |
+| Weights | `unsloth/Qwen4-35B-A3B-GGUF` — UD-Q4_K_XL, 35B MoE / 3B active |
+| Serving | llama.cpp `1.1.0-dev` @ `72a780e` — CUDA/GB10, 262k context, 12 slots |
+| Speculation | native MTP draft, accept up to 2 tokens — measured acceptance ~0.6-0.73 |
+| Memory | ~32 GiB in the production 262k/12-slot shape; ~28.6 GiB in the measured 131k/4-slot benchmark shape |
+| `all` | **89.3 %** pass@1 think-ON · 73.2 % think-OFF · hard tier **84.4 %** think-ON |
+| `agentic-hard` | **100 %** solve think-ON · 55.0 agent score through the built-in loop |
+| pi `agentic-hard` | **100 %** solve think-ON · **83.7** agent score · 6.4 calls vs 5.9 par |
 
-**Run it with thinking off.** On one-shot suites reasoning costs ~13x the output tokens
-for +1.7 points, and blows the budget outright at low caps.
-
-**Except for tool loops.** There thinking cuts turns by a quarter at no accuracy cost. If
-your workload is mostly agentic, add:
-
-```
---default-chat-template-kwargs '{"enable_thinking":true,"preserve_thinking":true}'
-```
-
-Runner-up: `ornith-1.5-35b-a3b-nvfp4` — same accuracy at its best setting, 38 % fewer
-output tokens, but collapses without its reasoning block and stalls more often.
+Thinking mode is part of the recipe. ON costs more tokens than OFF, but OFF loses 16.1 points overall and 28.1 points on the hard tier; for hard coding work the extra reasoning is the product. The previous winner, `qwen3.6-35b-a3b-nvfp4`, remains the rollback recipe and still leads Qwen4 slightly in the built-in agentic loop; through pi, Qwen4 leads instead. Both pi runs solved every task, so that suite is saturated and the agent-score gap is directional rather than proof of a settled margin.
 
 ## How it works
 
@@ -144,6 +127,7 @@ as a model number.
 
 | Campaign | Question | Answer |
 |---|---|---|
+| [2026-12-04](results/2026-12-04-qwen4-gguf/REPORT.md) | Should `unsloth/Qwen4-35B-A3B-GGUF` replace Qwen3.6-35B-A3B-NVFP4? | **Yes, thinking ON.** 89.3 % vs 76.8 % one-shot pass@1, half the output tokens, roughly half the serving memory. Built-in agentic efficiency slightly favors the incumbent; the pi cross-check favors Qwen4 83.7 vs 74.2 at the same saturated solve rate. Margins remain noisy at n=2, so Qwen3.6 stays as rollback. |
 | [2026-08-17](results/2026-08-17-thinking-mode/) | Does thinking mode help a coding agent? | **No.** Thinking off: same or better pass@1, ~13x fewer output tokens, ~32x lower wall-clock |
 | [2026-08-18](results/2026-08-18-vllm-vs-ollama/) | vLLM vs ollama vs llama.cpp | vLLM wins from 3 concurrent clients up; prefix caching is off by default |
 | [2026-08-20](results/2026-08-20-ornith-vs-qwen3.6/) | Should Ornith-1.5-35B-A3B replace Qwen3.6-35B-A3B? | **No.** Ties at its best config, −20 points at the config we deploy |

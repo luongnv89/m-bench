@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-30",
+  "generated": "2026-12-04",
   "noiseFloor": "\u22488 points at --samples 2; live runs are samples 1",
   "machines": [
     {
@@ -14,27 +14,27 @@
       "recommendations": [
         {
           "workload": "Tool loops \u00b7 coding agents",
-          "harness": "claude-code",
-          "model": "Qwen3.6-35B-A3B-NVFP4",
-          "thinking": "OFF \u00b7 ON ties within noise",
-          "serving": "vLLM TP1 \u00b7 MTP k=2 \u00b7 prefix caching",
-          "score": 68.2,
+          "harness": "pi",
+          "model": "Qwen4-35B-A3B UD-Q4_K_XL",
+          "thinking": "ON",
+          "serving": "llama.cpp 1.1.0-dev @ 72a780e \u00b7 MTP k=2 \u00b7 262k ctx \u00b7 12 slots",
+          "score": 83.7,
           "metric": "agent score \u00b7 agentic-hard",
-          "runnerUp": "opencode 60.3 \u00b7 same weights \u00b7 within noise",
-          "config": "qwen3.6-35b-a3b-nvfp4",
-          "report": "results/2026-08-20-pi-harness/REPORT-hard.md"
+          "runnerUp": "Qwen3.6/vLLM 74.2 \u00b7 same pi harness \u00b7 +9.4 is directional at n=16",
+          "config": null,
+          "report": "results/2026-12-04-qwen4-gguf/REPORT-harness-pi.md"
         },
         {
           "workload": "One-shot code \u00b7 28-task suite",
-          "harness": "benchkit built-in loop",
-          "model": "Qwen3.6-35B-A3B-NVFP4",
-          "thinking": "OFF",
-          "serving": "vLLM \u00b7 6k max tokens",
-          "score": 80.4,
-          "metric": "pass@1 \u00b7 all",
-          "runnerUp": "think-ON 82.1 % \u00b7 +1.7 is noise at 7.8\u00d7 the tokens",
-          "config": "qwen3.6-35b-a3b-nvfp4",
-          "report": "results/2026-08-20-ornith-vs-qwen3.6/REPORT.md"
+          "harness": "benchkit direct",
+          "model": "Qwen4-35B-A3B UD-Q4_K_XL",
+          "thinking": "ON",
+          "serving": "llama.cpp 1.1.0-dev @ 72a780e \u00b7 MTP k=2 \u00b7 262k ctx \u00b7 12 slots",
+          "score": 89.3,
+          "metric": "pass@1 \u00b7 28 tasks",
+          "runnerUp": "Qwen3.6/vLLM 76.8 think-ON \u00b7 +12.5 directional; Newcombe CI crosses zero",
+          "config": null,
+          "report": "results/2026-12-04-qwen4-gguf/REPORT.md"
         },
         {
           "workload": "Free hosted model \u00b7 live daily setup",
@@ -178,45 +178,45 @@
   "thinkingTradeoff": {
     "oneShot": {
       "title": "One-shot code \u00b7 `all` suite",
-      "verdict": "Thinking OFF is the default. Same or better accuracy at a fraction of the cost.",
+      "verdict": "Thinking ON is the correctness mode for Qwen4: +16.1 points overall and +28.1 on the hard tier. OFF is the cheap mode, not the default.",
       "rows": [
         {
           "label": "think-OFF \u00b7 6k cap",
-          "score": 80.4,
-          "wall": 392,
-          "meanTok": 852,
+          "score": 73.2,
+          "wall": 208,
+          "meanTok": 516,
           "truncated": 0
         },
         {
           "label": "think-ON \u00b7 16k cap",
-          "score": 82.1,
-          "wall": 1985,
-          "meanTok": 6631,
+          "score": 89.3,
+          "wall": 1326,
+          "meanTok": 3437,
           "truncated": 1
         }
       ],
-      "delta": "+1.7 pts for 5.1\u00d7 wall \u00b7 7.8\u00d7 mean output tokens",
-      "report": "results/2026-08-20-ornith-vs-qwen3.6/REPORT.md"
+      "delta": "+16.1 pts for 6.4\u00d7 wall \u00b7 6.7\u00d7 mean output tokens \u00b7 hard tier +28.1",
+      "report": "results/2026-12-04-qwen4-gguf/REPORT.md"
     },
     "toolLoop": {
       "title": "Tool loops \u00b7 `agentic-hard`",
-      "verdict": "Thinking ON edges it: fewer turns at almost no extra wall time. +4.5 is inside the noise floor, so treat it as a tie.",
+      "verdict": "Thinking ON is the usable Qwen4 agentic mode: the same saturated solve rate, +15.8 agent-score points, fewer calls and lower wall-clock than OFF.",
       "rows": [
         {
           "label": "think-OFF",
-          "score": 50.1,
-          "wall": 205,
-          "calls": 13.2
+          "score": 39.2,
+          "wall": 313,
+          "calls": 16.9
         },
         {
           "label": "think-ON",
-          "score": 54.6,
-          "wall": 228,
-          "calls": 12.2
+          "score": 55.0,
+          "wall": 241,
+          "calls": 12.4
         }
       ],
-      "delta": "+4.5 pts (within noise) \u00b7 1.1\u00d7 wall \u00b7 \u22121.0 mean calls (par 5.9)",
-      "report": "results/2026-08-20-agentic-hard/REPORT.md"
+      "delta": "+15.8 pts \u00b7 0.77\u00d7 wall \u00b7 \u22124.5 mean calls (par 5.9)",
+      "report": "results/2026-12-04-qwen4-gguf/REPORT.md"
     },
     "lesson": "Run both modes on the workload you actually have. The winner flips between one-shot generation and tool loops."
   },
@@ -2027,9 +2027,155 @@
       "unit": "agent",
       "report": "results/2026-11-30-inkling-vs-qwen3.6/REPORT-agentic.md",
       "sourceJson": "results/2026-11-30/inkling-2-mini-agentic-on.json"
+    },
+    {
+      "date": "2026-12-04",
+      "machine": "dgx-spark",
+      "model": "Qwen4-35B-A3B UD-Q4_K_XL (llama.cpp)",
+      "harness": "benchkit direct",
+      "mode": "isolated",
+      "thinking": "ON",
+      "suite": "all",
+      "suiteHash": "51c224bb6cd82d4ce59cbe07fab0bd5d4b2333b9bb03c53385be78e1c52a8584",
+      "score": 89.3,
+      "unit": "pass@1",
+      "report": "results/2026-12-04-qwen4-gguf/REPORT.md",
+      "sourceJson": "results/2026-12-04-qwen4-gguf/qwen4-udq4kxl-think-on.json"
+    },
+    {
+      "date": "2026-12-04",
+      "machine": "dgx-spark",
+      "model": "Qwen4-35B-A3B UD-Q4_K_XL (llama.cpp)",
+      "harness": "benchkit direct",
+      "mode": "isolated",
+      "thinking": "OFF",
+      "suite": "all",
+      "suiteHash": "51c224bb6cd82d4ce59cbe07fab0bd5d4b2333b9bb03c53385be78e1c52a8584",
+      "score": 73.2,
+      "unit": "pass@1",
+      "report": "results/2026-12-04-qwen4-gguf/REPORT.md",
+      "sourceJson": "results/2026-12-04-qwen4-gguf/qwen4-udq4kxl-think-off.json"
+    },
+    {
+      "date": "2026-12-04",
+      "machine": "dgx-spark",
+      "model": "Qwen3.6-35B-A3B NVFP4 (vLLM)",
+      "harness": "benchkit direct",
+      "mode": "isolated",
+      "thinking": "ON",
+      "suite": "all",
+      "suiteHash": "51c224bb6cd82d4ce59cbe07fab0bd5d4b2333b9bb03c53385be78e1c52a8584",
+      "score": 76.8,
+      "unit": "pass@1",
+      "report": "results/2026-12-04-qwen4-gguf/REPORT.md",
+      "sourceJson": "results/2026-12-04-qwen4-gguf/incumbent-qwen3.6-think-on.json"
+    },
+    {
+      "date": "2026-12-04",
+      "machine": "dgx-spark",
+      "model": "Qwen3.6-35B-A3B NVFP4 (vLLM)",
+      "harness": "benchkit direct",
+      "mode": "isolated",
+      "thinking": "OFF",
+      "suite": "all",
+      "suiteHash": "51c224bb6cd82d4ce59cbe07fab0bd5d4b2333b9bb03c53385be78e1c52a8584",
+      "score": 69.6,
+      "unit": "pass@1",
+      "report": "results/2026-12-04-qwen4-gguf/REPORT.md",
+      "sourceJson": "results/2026-12-04-qwen4-gguf/incumbent-qwen3.6-think-off.json"
+    },
+    {
+      "date": "2026-12-04",
+      "machine": "dgx-spark",
+      "model": "Qwen4-35B-A3B UD-Q4_K_XL (llama.cpp)",
+      "harness": "benchkit agentic loop",
+      "mode": "isolated",
+      "thinking": "ON",
+      "suite": "agentic-hard",
+      "suiteHash": "3fd513813ffb53d74c4ff40e63a3c8b478c228688de59b55b02790fd7ed5e5e",
+      "score": 55.0,
+      "unit": "agent",
+      "report": "results/2026-12-04-qwen4-gguf/REPORT.md",
+      "sourceJson": "results/2026-12-04-qwen4-gguf/qwen4-udq4kxl-agentic-on.json"
+    },
+    {
+      "date": "2026-12-04",
+      "machine": "dgx-spark",
+      "model": "Qwen4-35B-A3B UD-Q4_K_XL (llama.cpp)",
+      "harness": "benchkit agentic loop",
+      "mode": "isolated",
+      "thinking": "OFF",
+      "suite": "agentic-hard",
+      "suiteHash": "3fd513813ffb53d74c4ff40e63a3c8b478c228688de59b55b02790fd7ed5e5e",
+      "score": 39.2,
+      "unit": "agent",
+      "report": "results/2026-12-04-qwen4-gguf/REPORT.md",
+      "sourceJson": "results/2026-12-04-qwen4-gguf/qwen4-udq4kxl-agentic-off.json"
+    },
+    {
+      "date": "2026-12-04",
+      "machine": "dgx-spark",
+      "model": "Qwen3.6-35B-A3B NVFP4 (vLLM)",
+      "harness": "benchkit agentic loop",
+      "mode": "isolated",
+      "thinking": "ON",
+      "suite": "agentic-hard",
+      "suiteHash": "3fd513813ffb53d74c4ff40e63a3c8b478c228688de59b55b02790fd7ed5e5e",
+      "score": 58.3,
+      "unit": "agent",
+      "report": "results/2026-12-04-qwen4-gguf/REPORT.md",
+      "sourceJson": "results/2026-12-04-qwen4-gguf/incumbent-qwen3.6-agentic-on.json"
+    },
+    {
+      "date": "2026-12-04",
+      "machine": "dgx-spark",
+      "model": "Qwen3.6-35B-A3B NVFP4 (vLLM)",
+      "harness": "benchkit agentic loop",
+      "mode": "isolated",
+      "thinking": "OFF",
+      "suite": "agentic-hard",
+      "suiteHash": "3fd513813ffb53d74c4ff40e63a3c8b478c228688de59b55b02790fd7ed5e5e",
+      "score": 45.9,
+      "unit": "agent",
+      "report": "results/2026-12-04-qwen4-gguf/REPORT.md",
+      "sourceJson": "results/2026-12-04-qwen4-gguf/incumbent-qwen3.6-agentic-off.json"
+    },
+    {
+      "date": "2026-12-04",
+      "machine": "dgx-spark",
+      "model": "Qwen4-35B-A3B UD-Q4_K_XL (llama.cpp)",
+      "harness": "pi",
+      "mode": "isolated",
+      "thinking": "ON",
+      "suite": "agentic-hard",
+      "suiteHash": "3fd513813ffb53d74c4ff40e63a3c8b478c228688de59b55b02790fd7ed5e5e",
+      "score": 83.7,
+      "unit": "agent",
+      "report": "results/2026-12-04-qwen4-gguf/REPORT-harness-pi.md",
+      "sourceJson": "results/2026-12-04-qwen4-gguf/qwen4-udq4kxl-pi-agentic-on.json"
+    },
+    {
+      "date": "2026-12-04",
+      "machine": "dgx-spark",
+      "model": "Qwen3.6-35B-A3B NVFP4 (vLLM)",
+      "harness": "pi",
+      "mode": "isolated",
+      "thinking": "ON",
+      "suite": "agentic-hard",
+      "suiteHash": "3fd513813ffb53d74c4ff40e63a3c8b478c228688de59b55b02790fd7ed5e5e",
+      "score": 74.2,
+      "unit": "agent",
+      "report": "results/2026-12-04-qwen4-gguf/REPORT-harness-pi.md",
+      "sourceJson": "results/2026-12-04-qwen4-gguf/incumbent-qwen3.6-pi-agentic-on.json"
     }
   ],
   "campaigns": [
+    {
+      "date": "2026-12-04",
+      "question": "Should unsloth/Qwen4-35B-A3B-GGUF replace Qwen3.6-35B-A3B-NVFP4 on the DGX Spark?",
+      "answer": "Yes, with thinking ON. Qwen4 wins one-shot 89.3 % vs 76.8 %, halves mean output tokens, cuts serving memory roughly in half, and wins the pi tool-loop cross-check 83.7 vs 74.2 at the same saturated 100 % solve rate. The built-in agentic loop slightly favors the incumbent, the n=2 margins remain noisy, and llama.cpp master is newer than the vLLM image, so the old Qwen3.6 recipe stays installed as rollback.",
+      "report": "results/2026-12-04-qwen4-gguf/REPORT.md"
+    },
     {
       "date": "2026-11-16",
       "question": "Should locally built llama.cpp 1.0 (CUDA) replace vLLM as the serving backend for montimage-dgx-spark?",

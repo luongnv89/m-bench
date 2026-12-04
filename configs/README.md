@@ -43,7 +43,8 @@ The v2 numbers in the table below are `system1-v2` measurements.
 
 | Config | Model | Quant | VRAM budget | Image digest | Measured | Use it when |
 |---|---|---|---|---|---|---|
-| `qwen3.6-35b-a3b-nvfp4` | Qwen3.6-35B-A3B | NVFP4 | 0.62 (~74 GB) | `@sha256:1962734…` | **82.1 % pass@1**, **100 % agentic**, 47.8 tok/s | **Current winner.** Best accuracy/latency mix for coding agents |
+| `qwen4-35b-a3b-gguf-llamacpp` | Qwen4-35B-A3B | UD-Q4_K_XL GGUF | ~32 GiB | llama.cpp 1.1.0-dev @ `72a780e` | **89.3 % pass@1 think-ON**, **100 % agentic solve**, pi agent score 83.7 | **Current winner/default.** +12.5 one-shot over Qwen3.6; llama.cpp service recipe, not a vLLM `bench apply` target |
+| `qwen3.6-35b-a3b-nvfp4` | Qwen3.6-35B-A3B | NVFP4 | 0.62 (~74 GB) | `@sha256:1962734…` | **82.1 % pass@1**, **100 % agentic**, 47.8 tok/s | **Previous winner / rollback.** Best tuned vLLM recipe; keep until llama.cpp has a longer stability record |
 | `ornith-1.5-35b-a3b-nvfp4` | Ornith-1.5-35B-A3B | NVFP4 | 0.62 (~74 GB) | `@sha256:1962734…` | 80.4 % pass@1, 38.9 tok/s | Runner-up. Fewer output tokens per answer, but it collapses without its reasoning block |
 | `qwen3.8-27b-nvfp4-dspark` | Qwen3.8-27B (dense) | NVFP4 | 0.70 | `v0.27.1-aarch64` | 96.9 % on core16 only | Dense-model comparison; much slower TTFT for agent loops |
 | `qwen3.8-27b-nvfp4-tunable` | Qwen3.8-27B (dense) | NVFP4 | env-tunable | — | — | Sweeping speculative-decoding settings (`K`, `DRAFTER`, `SPEC`) |
@@ -70,6 +71,7 @@ gets restarted). `bench configs` marks the rest and says why:
 | Config | Sweepable | Why not |
 |---|---|---|
 | `qwen3.6-35b-a3b-nvfp4` | yes | — |
+| `qwen4-35b-a3b-gguf-llamacpp` | no | llama.cpp, not vLLM, and no `MODEL_ID=` line; install as `qwen4-llamacpp.service` rather than through `bench apply` |
 | `ornith-1.5-35b-a3b-nvfp4` | yes | — |
 | `qwen3.8-27b-nvfp4-dspark` | yes | — |
 | `qwen3.8-27b-nvfp4-tunable` | no | No `MODEL_ID=` line (it parameterises `MODEL=` instead) — the reason `bench configs` prints. It also runs as `qwen38-4bit` on port 8002, a standalone server for sweeping `K`/`DRAFTER`/`SPEC` by hand |
