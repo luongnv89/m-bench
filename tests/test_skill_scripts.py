@@ -161,22 +161,47 @@ class Rendering(unittest.TestCase):
         out = "\n".join(surface.render_usage(doc, "claude-code", None, {}))
         self.assertIn("not named", out)
 
-    def test_ab_flags_a_sub_noise_gap_as_not_a_result(self):
-        live = _result_doc("pi", [[]], dict(agent_score=0.70, config=dict(samples=2)))
-        iso = _result_doc("pi", [[]], dict(agent_score=0.68, config=dict(samples=2)))
+    def test_ab_flags_a_gap_inside_the_newcombe_interval_as_not_a_result(self):
+        live = _result_doc("pi", [[]], dict(pass_at_1=0.70, generations=16,
+                                            config=dict(samples=2)))
+        iso = _result_doc("pi", [[]], dict(pass_at_1=0.68, generations=16,
+                                           config=dict(samples=2)))
+        out = "\n".join(surface.render_ab(live, iso))
+        self.assertIn("Not a result", out)
+        self.assertIn("Newcombe", out)
+
+    def test_ab_calls_a_gap_outside_the_newcombe_interval_real(self):
+        live = _result_doc("pi", [[]], dict(pass_at_1=0.90, generations=100,
+                                            config=dict(samples=4)))
+        iso = _result_doc("pi", [[]], dict(pass_at_1=0.50, generations=100,
+                                           config=dict(samples=4)))
+        out = "\n".join(surface.render_ab(live, iso))
+        self.assertNotIn("Not a result", out)
+        self.assertIn("excludes zero", out)
+        self.assertIn("live", out)
+
+    def test_ab_verdict_reads_solve_rate_not_agent_score(self):
+        # a huge agent-score gap with identical solve rates is still a tie:
+        # efficiency counts calls differently per harness (issue #100)
+        live = _result_doc("pi", [[]], dict(pass_at_1=0.75, agent_score=0.90,
+                                            generations=100, config=dict(samples=4)))
+        iso = _result_doc("pi", [[]], dict(pass_at_1=0.75, agent_score=0.40,
+                                           generations=100, config=dict(samples=4)))
         out = "\n".join(surface.render_ab(live, iso))
         self.assertIn("Not a result", out)
 
-    def test_ab_calls_a_real_gap_real(self):
-        live = _result_doc("pi", [[]], dict(agent_score=0.80, config=dict(samples=4)))
-        iso = _result_doc("pi", [[]], dict(agent_score=0.60, config=dict(samples=4)))
+    def test_ab_without_generation_counts_has_no_verdict(self):
+        live = _result_doc("pi", [[]], dict(pass_at_1=0.90, config=dict(samples=4)))
+        iso = _result_doc("pi", [[]], dict(pass_at_1=0.50, config=dict(samples=4)))
         out = "\n".join(surface.render_ab(live, iso))
-        self.assertNotIn("Not a result", out)
-        self.assertIn("live", out)
+        self.assertIn("No verdict", out)
+        self.assertNotIn("Not a result.", out)
 
     def test_ab_never_recommends_the_sample_count_just_used(self):
-        live = _result_doc("pi", [[]], dict(agent_score=0.70, config=dict(samples=4)))
-        iso = _result_doc("pi", [[]], dict(agent_score=0.69, config=dict(samples=4)))
+        live = _result_doc("pi", [[]], dict(pass_at_1=0.70, generations=32,
+                                            config=dict(samples=4)))
+        iso = _result_doc("pi", [[]], dict(pass_at_1=0.69, generations=32,
+                                           config=dict(samples=4)))
         out = "\n".join(surface.render_ab(live, iso))
         self.assertIn("--samples 8", out)
 

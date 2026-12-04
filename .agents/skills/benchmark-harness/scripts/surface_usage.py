@@ -28,6 +28,22 @@ import os
 import re
 import sys
 
+#: The verdict needs benchkit's Wilson/Newcombe intervals (issue #100). The
+#: script lives at <repo>/.agents/skills/benchmark-harness/scripts/, so the
+#: repo root is four parents up — inserted as a fallback for environments
+#: where benchkit is not importable already. When neither works the verdict
+#: degrades to "interval unavailable", never to the retired fixed-point rule.
+try:
+    from benchkit import stats as _stats
+except ImportError:
+    sys.path.insert(0, os.path.abspath(
+        os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                     os.pardir, os.pardir, os.pardir, os.pardir)))
+    try:
+        from benchkit import stats as _stats
+    except ImportError:
+        _stats = None
+
 #: Tool names each harness ships with. Used only when there is no isolated arm
 #: to derive them from — an allowlist is a guess about someone else's product,
 #: and a name missing from it must never be reported as a skill. Unknown names
@@ -157,8 +173,8 @@ def _num(x, places=1):
 #: table. Deltas carry the precision of the metric they belong to: a tenth of a
 #: point matters on a score, a tenth of a token does not.
 _METRICS = (
-    ("agent_score", "agent score", _pct, True, 1),
     ("pass_at_1", "solve rate %", _pct, True, 1),
+    ("agent_score", "agent score", _pct, True, 1),
     ("mean_efficiency", "efficiency %", _pct, True, 1),
     ("mean_tool_calls", "calls / task", _num, False, 1),
     ("mean_turns", "turns / task", _num, False, 1),
@@ -167,9 +183,14 @@ _METRICS = (
     ("wall_seconds", "wall (s)", lambda v: _num(v, 0), False, 0),
 )
 
-#: Below this many points, an agent-score gap at 1-2 samples is not a result.
-#: Same threshold the repo applies everywhere else (CLAUDE.md hard rules).
-NOISE_POINTS = 8.0
+def generations(s):
+    """Generations behind a summary's solve rate, mirroring benchkit/report.py."""
+    if s.get("generations"):
+        return s["generations"]
+    try:
+        return int(s.get("tasks")) * int((s.get("config") or {}).get("samples"))
+    except (TypeError, ValueError):
+        return None
 
 
 def render_usage(doc, harness, builtin_seen, context):
@@ -243,25 +264,38 @@ def render_ab(live, iso):
         lines.append(f"| {label} | {fmt(lv)} | {fmt(iv)} | {delta} |")
     lines.append("")
 
-    lv, iv = ls.get("agent_score"), is_.get("agent_score")
+    lv, iv = ls.get("pass_at_1"), is_.get("pass_at_1")
     samples = max((ls.get("config") or {}).get("samples") or 1,
                   (is_.get("config") or {}).get("samples") or 1)
     if lv is not None and iv is not None:
         gap = abs(lv - iv) * 100
-        if gap < NOISE_POINTS:
-            # Always ask for strictly more than was just run: recommending the
-            # sample count the user already used reads as "do nothing".
-            nxt = max(4, samples * 2)
-            lines += [f"**Not a result.** The arms differ by {gap:.1f} points at "
-                      f"{samples} sample(s); anything under {NOISE_POINTS:.0f} is noise "
-                      f"in this benchmark. Re-run both arms at `--samples {nxt}` before "
-                      f"concluding the surface helps or hurts.", ""]
+        # Always ask for strictly more than was just run: recommending the
+        # sample count the user already used reads as "do nothing".
+        nxt = max(4, samples * 2)
+        n_l, n_i = generations(ls), generations(is_)
+        ci = (_stats.newcombe(lv, n_l, iv, n_i)
+              if _stats is not None else None)
+        if ci is None:
+            lines += ["**No verdict.** A confidence interval cannot be computed — "
+                      "either `benchkit.stats` is unimportable or a run does not "
+                      "record how many generations it ran — so this difference "
+                      "cannot be told from noise. Re-run both arms at "
+                      f"`--samples {nxt}` and report the counts.", ""]
+        elif ci[0] <= 0 <= ci[1]:
+            lines += [f"**Not a result.** The solve rates differ by {gap:.1f} points, "
+                      f"and the 95% Newcombe interval of that difference is "
+                      f"[{ci[0] * 100:+.1f}, {ci[1] * 100:+.1f}] — it includes zero, "
+                      "so the gap is noise. Re-run both arms at "
+                      f"`--samples {nxt}` before concluding the surface helps "
+                      "or hurts.", ""]
         else:
             better = "live" if lv > iv else "isolated"
-            lines += [f"The **{better}** arm is ahead by {gap:.1f} points at {samples} "
-                      f"sample(s) — above the {NOISE_POINTS:.0f}-point noise floor, so "
-                      f"the gap is real. Read it together with the surface usage above: "
-                      f"a gap with an idle surface is not caused by the surface.", ""]
+            lines += [f"The **{better}** arm solves {gap:.1f} points more, and the "
+                      f"95% Newcombe interval of the difference is "
+                      f"[{ci[0] * 100:+.1f}, {ci[1] * 100:+.1f}] — it excludes zero, "
+                      "so the gap is real. Read it together with the surface usage "
+                      "above: a gap with an idle surface is not caused by the "
+                      "surface.", ""]
     lines += ["Caveat: on claude-code the isolated arm also pins the built-in tool set "
               "(no Task/WebSearch/WebFetch), so its arm differs by more than the surface "
               "alone. `references/surface-ab.md` lists what each harness strips.", ""]

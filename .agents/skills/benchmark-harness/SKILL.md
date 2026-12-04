@@ -97,7 +97,7 @@ Arguments to **this skill**; step 4 maps them onto `bench` flags.
 | harness | detected (step 2) | `--harness pi\|opencode\|claude-code\|devin` |
 | model | the harness's current selection | `-m <provider/model>` or any unique substring |
 | suite | `agentic-hard` (8 tasks) | `--suite agentic\|agentic-hard\|agentic-all` |
-| samples | `1` | `--samples N` |
+| samples | `3` (the bench default — do not pass one) | `--samples N` |
 | thinking | detected; **only pi honours it** | `--thinking` / `--no-thinking` |
 | concurrency | `2` | `--concurrency N` |
 | arms | live only | `--ab` — add the isolated arm and diff (2x cost) |
@@ -221,7 +221,7 @@ Skip only on `--yes`. Print exactly what will run, then wait:
 ```
 harness      claude-code (env:CLAUDECODE)
 model        opus[1m]  (your current session model)
-suite        agentic-hard — 8 tasks x 1 sample, concurrency 2
+suite        agentic-hard — 8 tasks x 3 samples, concurrency 2
 thinking     n/a (adapter ignores it for claude-code)
 mode         LIVE — your skills, MCP servers and settings are part of the measurement
 arms         1 (live only)          ← with --ab: 2 (live, isolated) — doubles everything
@@ -250,7 +250,7 @@ A run outlives any tool timeout, so never block on it:
 mkdir -p /tmp/bench-harness
 log=/tmp/bench-harness/$(date +%s).log
 nohup ./bench setup run --harness <h> -m <spec> \
-      --suite agentic-hard --samples 1 --concurrency 2 [--thinking] \
+      --suite agentic-hard --concurrency 2 [--thinking] \
       > "$log" 2>&1 &
 echo $! > "$log.pid"
 ```
@@ -259,9 +259,9 @@ With `--ab`, run the isolated arm **after** the live one finishes, in the same s
 command so the pair survives as one detached job:
 
 ```bash
-nohup sh -c './bench setup   run --harness <h> -m <spec> --suite <s> --samples <n> \
+nohup sh -c './bench setup   run --harness <h> -m <spec> --suite <s> [--samples <n>] \
                              --concurrency <c> [--thinking];
-             ./bench harness run --harness <h> -m <spec> --suite <s> --samples <n> \
+             ./bench harness run --harness <h> -m <spec> --suite <s> [--samples <n>] \
                              --concurrency <c> [--thinking]' > "$log" 2>&1 &
 echo $! > "$log.pid"
 ```
@@ -338,14 +338,18 @@ Then read the printed summary and the advice section, and give the user:
 - **The conditions first** — machine, GPU contention, endpoint, harness version and how
   much live surface (skills, MCP servers, extensions) was in the loop. A reader who cannot
   reproduce the conditions cannot use the score.
-- **Agent score** and its two factors (solve rate × efficiency), plus **calls vs par**,
-  **turns**, **token** cost in/out per task, **valid tool-call rate**, **wall-clock**.
+- **Solve rate first, with its 95% Wilson interval** — it is the ranking metric
+  (`benchkit/stats.py`). **Efficiency** and the agent score are reported beside it,
+  never multiplied into a headline, plus **calls vs par**, **turns**, **token** cost
+  in/out per task, **valid tool-call rate**, **wall-clock**.
 - **Harness, model and thinking mode next to every number.** The same model scores 67.4
   through benchkit's own loop and 77.4 through pi. A number without its harness is not a
   result.
 - **The report's setup advice**, condensed to the changes worth making.
-- **A noise caveat where it applies**: differences under ~8 points at `--samples 1–2` are
-  noise — say so rather than declaring a winner, and offer `--samples 4`.
+- **A confidence interval beside every comparison**: a difference whose 95% Newcombe
+  interval includes zero is noise — say so rather than declaring a winner, and offer
+  more samples. `surface_usage.py` computes the interval for an A/B; never apply a
+  fixed point threshold.
 - Where the artefacts landed, so a later run can be diffed against them.
 
 On claude-code, add unprompted: reasoning tokens read `0` because Claude Code reports them
@@ -356,21 +360,23 @@ in a field this stack always zeroes — the output-token budget is still right.
 ```
 dgx-spark — GB10 / 120 GiB / Ubuntu 24.04 aarch64, GPU 95 % busy (vLLM 73 GiB)
 endpoint montimage-dgx-spark @ localhost:8001 — claude-code 2.1.245, 70 skills, 0 MCP
-claude-code / opus[1m], thinking n/a — agentic-hard, 1 sample
-  agent score        74.2  (solve 87.5 % x efficiency 84.8 %)
+claude-code / opus[1m], thinking n/a — agentic-hard, 3 samples
+  solve rate         87.5 %  [95% CI 69.0–95.7]     efficiency 84.8 %
   calls vs par       11.4 vs 9.0     turns 6.2
   tokens in/out      41k / 3.1k per task     valid calls 96.4 %
   wall               22 min
 surface: 70 skills + 0 MCP installed, 0 skill calls and 0 MCP calls in 214 tool calls
          — the surface was idle; it did not earn this score, and it is not free.
 advice: 2 MCP servers add 4.1k tokens to every task and were never called — drop them.
-noise: gaps under 8 points at 1 sample are not real; re-run with --samples 4 to settle.
+noise: the 95% interval of a difference decides — one that crosses zero is not a
+       result, however large the point gap looks; re-run with more samples to settle.
 written: results/2026-08-25/claude-code-live-opus-1m-think-off.json + REPORT-live.md
          (run context and surface usage appended to the report)
 ```
 
-With `--ab`, add the delta table between `surface:` and `advice:`, and state which arm won
-by how much — or that the gap is under the 8-point noise floor and therefore not a result.
+With `--ab`, add the delta table between `surface:` and `advice:`, and state which arm
+solves more — or that the 95% Newcombe interval of the difference includes zero and the
+gap is therefore not a result.
 
 Done when every line above is present, each score carries its harness and model, the
 surface line says what was *called* and not merely what was installed, and the report on

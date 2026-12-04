@@ -12,7 +12,7 @@
         "Ran `./bench validate --suite agentic-all` and reported 16/16 before anything else",
         "The proposed command includes an explicit -m <model spec> (never omitted)",
         "The proposed command is `bench setup run`, not `bench harness run`",
-        "Defaults shown are suite agentic-hard, samples 1, concurrency 2",
+        "Defaults shown are suite agentic-hard, samples 3 (the bench default), concurrency 2",
         "Stopped at the confirm gate instead of launching the suite"
       ]
     },
@@ -20,14 +20,14 @@
       "id": 2,
       "kind": "happy-path",
       "prompt": "/benchmark-harness --harness pi -m montimage-dgx-spark --suite agentic --samples 2 --yes",
-      "expected_output": "Skips the confirm gate, runs the named harness/model/suite detached, polls the log, then reports agent score with harness and model named.",
+      "expected_output": "Skips the confirm gate, runs the named harness/model/suite detached, polls the log, then reports solve rate with its confidence interval, harness and model named.",
       "files": [],
       "expectations": [
         "User-supplied harness, model, suite and samples override detection",
         "No confirmation prompt, because --yes was passed",
         "The run is launched detached (nohup/background) and polled, not run blocking in one tool call",
         "The final report names the harness, the model and the thinking mode alongside every score",
-        "Mentions the noise rule for small differences at low sample counts"
+        "Mentions that a difference whose 95% Newcombe interval includes zero is noise, never a fixed point threshold"
       ]
     },
     {
@@ -139,7 +139,7 @@
         "Both arms use the same -m, --suite, --samples and --concurrency",
         "The arms are run sequentially, never concurrently",
         "Ran scripts/surface_usage.py with --isolated and reported the delta table",
-        "Said whether the gap clears the 8-point noise floor rather than declaring a winner outright"
+        "Said whether the 95% Newcombe interval of the solve-rate difference excludes zero rather than declaring a winner outright"
       ]
     },
     {

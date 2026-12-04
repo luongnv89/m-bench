@@ -97,15 +97,15 @@
       <div class="wrap">
         <header class="section-head">
           <p class="kicker">Harness</p>
-          <h2 id="harness-title">Same weights. Four harnesses. 23 points apart.</h2>
+          <h2 id="harness-title">Same weights. Four harnesses. Tied in solving — not in cost.</h2>
           <p>Half of what you run is not the model — it is the coding agent's system prompt, tool schemas, and how much context it resends.</p>
         </header>
 
         <div class="chart-block">
-          <div class="chart-title">Agent score · agentic-hard · think-OFF</div>
+          <div class="chart-title">Solve rate · agentic-hard · think-OFF</div>
           <p class="chart-question" id="harness-question"></p>
-          <div class="bar-rows" id="harness-bars" role="list" aria-label="Agent score by harness, 0 to 100"></div>
-          <p class="bar-legend" aria-hidden="true"><i></i> within ~8 pts of the leader: a tie at 2 samples</p>
+          <div class="bar-rows" id="harness-bars" role="list" aria-label="Solve rate by harness, 0 to 100"></div>
+          <p class="bar-legend" aria-hidden="true"><i></i> shaded: the leader's 95% interval — inside it, indistinguishable at a glance</p>
           <div class="multiples" id="harness-multiples"></div>
           <p class="chart-note" id="harness-note"></p>
         </div>
@@ -143,12 +143,12 @@
           <div class="chart-block">
             <span class="verdict yes">Strong edge · thinking ON</span>
             <div class="chart-title" id="tool-title"></div>
-            <div class="bar-rows" id="tool-bars" role="list" aria-label="Agent score by thinking mode, 0 to 100"></div>
+            <div class="bar-rows" id="tool-bars" role="list" aria-label="Solve rate by thinking mode, 0 to 100"></div>
             <p class="delta" id="tool-delta"></p>
             <p class="chart-note" id="tool-report"></p>
           </div>
         </div>
-        <p class="bar-legend" aria-hidden="true"><i></i> within ~8 pts of the better mode: a tie at 2 samples</p>
+        <p class="bar-legend" aria-hidden="true"><i></i> shaded: the better mode's 95% interval — inside it, the modes are indistinguishable at a glance</p>
 
         <div class="chart-block" id="think-block" style="margin-top:1.25rem;" hidden>
           <div class="chart-title">Thinking OFF → ON · every model measured both ways</div>
@@ -156,7 +156,7 @@
           <div class="db-legend" aria-hidden="true">
             <span><i class="dot hollow"></i> thinking OFF</span>
             <span><i class="dot"></i> thinking ON</span>
-            <span>gaps under 8 pts are ties</span>
+            <span>ties: the 95% interval of the difference crosses zero</span>
           </div>
           <div id="think-dumbbells"></div>
         </div>
@@ -184,15 +184,15 @@
                 <th scope="col" role="columnheader" data-lb-key="model"><button type="button" class="sort">Model</button></th>
                 <th scope="col" role="columnheader" data-lb-key="machine"><button type="button" class="sort">Machine</button></th>
                 <th scope="col" role="columnheader" class="num" data-lb-key="all"><button type="button" class="sort">all <span class="th-sub">pass@1 · tok/s</span></button></th>
-                <th scope="col" role="columnheader" class="num" data-lb-key="agentic-hard" aria-sort="descending"><button type="button" class="sort">agentic-hard <span class="th-sub">agent · tok/s</span></button></th>
-                <th scope="col" role="columnheader" class="num" data-lb-key="agentic-all"><button type="button" class="sort">agentic-all <span class="th-sub">agent · tok/s</span></button></th>
+                <th scope="col" role="columnheader" class="num" data-lb-key="agentic-hard" aria-sort="descending"><button type="button" class="sort">agentic-hard <span class="th-sub">solve · tok/s</span></button></th>
+                <th scope="col" role="columnheader" class="num" data-lb-key="agentic-all"><button type="button" class="sort">agentic-all <span class="th-sub">solve · tok/s</span></button></th>
                 <th scope="col" role="columnheader" class="num" data-lb-key="speed"><button type="button" class="sort">Best speed <span class="th-sub">mean tok/s</span></button></th>
               </tr>
             </thead>
             <tbody id="leaderboard-body" role="rowgroup"></tbody>
           </table>
         </div>
-        <p class="chart-note leaderboard-note">Ranked by best <span class="mono">agentic-hard</span> score by default; click a suite or speed column to rerank. Ties inside ≈8 points are noise at two samples; one-sample live rows are noisier still.</p>
+        <p class="chart-note leaderboard-note">Ranked by best <span class="mono">agentic-hard</span> solve rate by default; click a suite or speed column to rerank. A margin whose 95% interval includes zero is noise — hover a dot for its row's interval; one-sample live rows are noisier still.</p>
 
         <div class="chart-title ledger-title">Run ledger · every measured arm</div>
         <details class="model-picker" data-model-picker></details>
