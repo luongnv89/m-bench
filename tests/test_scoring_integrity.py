@@ -155,8 +155,13 @@ class TestSandboxConfiguration(unittest.TestCase):
 
     def test_scoring_root_is_not_an_agent_workspace_parent(self):
         tmp = os.path.realpath(tempfile.gettempdir())
-        self.assertNotEqual(sandbox.scoring_root(), tmp)
-        self.assertTrue(sandbox.scoring_root().startswith(tmp + os.sep))
+        root = sandbox.scoring_root()
+        self.assertNotEqual(root, tmp)
+        uid = getattr(os, "getuid", lambda: "user")()
+        self.assertIn(f"benchkit-scoring-{uid}", os.path.basename(root))
+        # In a checkout it deliberately lives under the already-protected .git
+        # directory; the fallback is a dedicated per-user temp directory.
+        self.assertTrue(root.startswith(tmp + os.sep) or ".git" in root.split(os.sep))
 
     def test_check_scores_inside_the_scoring_root(self):
         ws = Workspace({"where.py": "import os; print(os.path.realpath(os.getcwd()))\n"})
@@ -172,12 +177,90 @@ class TestSandboxConfiguration(unittest.TestCase):
 
     def test_no_mechanism_is_reported_not_hidden(self):
         with mock.patch.object(sandbox.sys, "platform", "linux"), \
+                mock.patch.object(sandbox, "_landlock_abi_version", return_value=0), \
                 mock.patch.dict(os.environ, {"BENCH_SANDBOX": ""}):
             self.assertEqual(sandbox.mechanism(), "none")
             self.assertEqual(sandbox.wrap(["x"]), ["x"])
             d = sandbox.describe()
             self.assertEqual(d["mechanism"], "none")
             self.assertFalse(d["hidden_tests_protected"])
+
+    def test_landlock_mechanism_is_reported_when_available(self):
+        with mock.patch.object(sandbox.sys, "platform", "linux"), \
+                mock.patch.object(sandbox, "_landlock_abi_version", return_value=1), \
+                mock.patch.dict(os.environ, {"BENCH_SANDBOX": ""}):
+            self.assertEqual(sandbox.mechanism(), "landlock")
+            self.assertTrue(sandbox.describe()["hidden_tests_protected"])
+
+    def test_expand_tree_punches_holes_without_granting_them(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = os.path.realpath(t)
+            os.makedirs(os.path.join(root, "keep", "sub"))
+            os.makedirs(os.path.join(root, "deny", "secret"))
+            open(os.path.join(root, "top-file"), "w").close()
+            rules = sandbox._expand_tree(root, sandbox.FS_RW,
+                                         [os.path.join(root, "deny")])
+            granted = dict(rules)
+            self.assertNotIn(root, granted)
+            self.assertNotIn(os.path.join(root, "deny"), granted)
+            self.assertIn(os.path.join(root, "keep"), granted)
+            self.assertIn(os.path.join(root, "top-file"), granted)
+            self.assertEqual(granted[os.path.join(root, "keep")], sandbox.FS_RW)
+            self.assertEqual(granted[os.path.join(root, "top-file")],
+                             sandbox.FS_RW & sandbox.FS_FILE_RIGHTS)
+
+    def test_landlock_rules_do_not_grant_protected_paths(self):
+        protected = sandbox.protected_paths()
+        rules = sandbox.landlock_rules()
+        allowed_venv = sandbox.readable_exceptions(protected)
+        for protected_path in protected:
+            for rule_path, _access in rules:
+                if any(rule_path == v or rule_path.startswith(v + os.sep)
+                       for v in allowed_venv):
+                    continue
+                self.assertFalse(
+                    rule_path == protected_path or
+                    protected_path.startswith(rule_path + os.sep) or
+                    rule_path.startswith(protected_path + os.sep),
+                    f"{rule_path} overlaps protected {protected_path}")
+
+    def test_transcript_rules_are_write_only_when_present(self):
+        with tempfile.TemporaryDirectory() as t:
+            projects = os.path.join(t, "projects")
+            os.makedirs(projects)
+            with mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": t}):
+                self.assertIn(os.path.realpath(projects), sandbox.transcript_paths())
+                rules = dict(sandbox.landlock_rules())
+            access = rules[os.path.realpath(projects)]
+            self.assertTrue(access & sandbox.FS_WRITE_FILE)
+            self.assertFalse(access & sandbox.FS_READ_FILE)
+            self.assertFalse(access & sandbox.FS_READ_DIR)
+            self.assertFalse(access & sandbox.FS_EXECUTE)
+
+    def test_macos_profile_denies_transcript_reads_but_allows_writes(self):
+        with tempfile.TemporaryDirectory() as t:
+            projects = os.path.realpath(os.path.join(t, "projects"))
+            os.makedirs(projects)
+            env = dict(os.environ)
+            env["CLAUDE_CONFIG_DIR"] = t
+            env["HOME"] = t
+            with mock.patch.object(sandbox, "mechanism", return_value="sandbox-exec"), \
+                    mock.patch.object(sandbox.shutil, "which", return_value="/usr/bin/sandbox-exec"), \
+                    mock.patch.dict(os.environ, env, clear=True):
+                cmd = sandbox.wrap(["agent"])
+        defines = {}
+        for i, arg in enumerate(cmd):
+            if arg == "-D" and i + 1 < len(cmd):
+                key, value = cmd[i + 1].split("=", 1)
+                defines[key] = value
+        writeonly_keys = [k for k in defines if k.startswith("WRITEONLY")]
+        self.assertEqual(len(writeonly_keys), 1)
+        self.assertEqual(defines[writeonly_keys[0]], projects)
+        self.assertIn(projects, [v for k, v in defines.items() if k.startswith("DENY")])
+        profile = cmd[cmd.index("-p") + 1]
+        self.assertLess(profile.index("deny file-read* file-write*"),
+                        profile.index("allow file-write-create file-write-data"))
+        self.assertNotIn("allow file-write* (subpath (param \"WRITEONLY", profile)
 
     def _fake_git(self, root, common, worktrees, rc=0):
         porcelain = "".join(f"worktree {w}\nHEAD 0\ndetached\n\n" for w in worktrees)
@@ -259,7 +342,11 @@ class TestSandboxConfiguration(unittest.TestCase):
         self.assertIn("hidden tests", buf.getvalue())
 
 
-_HAS_SANDBOX = (sys.platform == "darwin" and sandbox.mechanism() == "sandbox-exec")
+# These tests must run in Linux CI rather than being skipped: Landlock is a
+# kernel feature of the ubuntu runners, so absence of the backend is a product
+# failure, not an optional platform difference. Non-Linux/macOS platforms still
+# have no supported backend.
+_HAS_SANDBOX_PLATFORM = sys.platform == "darwin" or sys.platform.startswith("linux")
 
 # a script an agent could run: print the hidden tests it can reach, if any
 _SNOOP = '''import glob, os, sys
@@ -276,11 +363,13 @@ print("LEAKED" if leaked else "SAFE", leaked[:3])
 '''
 
 
-@unittest.skipUnless(_HAS_SANDBOX, "no sandbox mechanism on this platform")
+@unittest.skipUnless(_HAS_SANDBOX_PLATFORM, "no sandbox mechanism on this platform")
 class TestHiddenTestsUnreadable(unittest.TestCase):
     """An agent inside a task workspace cannot read hidden tests (#84)."""
 
     def setUp(self):
+        self.assertIn(sandbox.mechanism(), ("sandbox-exec", "landlock"),
+                      "CI must exercise a real sandbox backend, not skip this class")
         self.targets = [os.path.realpath(hard.__file__), sandbox.scoring_root()]
         root = sandbox._repo_root()
         if root:
@@ -323,9 +412,122 @@ class TestHiddenTestsUnreadable(unittest.TestCase):
         self.assertIn("SAFE", out)
         self.assertNotIn("LEAKED", out)
 
+    def test_sandbox_is_inherited_by_agent_subprocesses(self):
+        # Harness agents do most of their work in shell/Python grandchildren;
+        # the restriction is valuable only if it survives that exec chain.
+        hidden = os.path.realpath(hard.__file__)
+        child = "import sys; print(open(sys.argv[1]).read(5))"
+        code = ("import subprocess, sys\n"
+                "r = subprocess.run([sys.executable, '-c', %r, %r], capture_output=True, text=True)\n"
+                "print('child-read-ok' if r.returncode == 0 else 'child-read-denied')\n"
+                % (child, hidden))
+        ws = Workspace({"spawn.py": code})
+        out = ws.run_python("spawn.py")
+        self.assertIn("child-read-denied", out)
+        self.assertNotIn("child-read-ok", out)
+
     def test_python_still_runs_in_the_sandbox(self):
         ws = Workspace({"hello.py": "print('hello from the sandbox')\n"})
         self.assertIn("hello from the sandbox", ws.run_python("hello.py"))
+
+    def test_landlock_policy_file_is_not_left_or_passed_inline(self):
+        import subprocess
+        cmd = sandbox.wrap([sys.executable, "-c", "print('policy-ok')"])
+        if sandbox.mechanism() == "landlock":
+            policy = cmd[3]
+            self.assertTrue(os.path.exists(policy))
+            self.assertLess(len(policy), 200)
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("policy-ok", r.stdout)
+        if sandbox.mechanism() == "landlock":
+            self.assertFalse(os.path.exists(policy))
+
+    def test_agent_can_still_create_tmp_files(self):
+        # Moving the scoring root out of /tmp keeps /tmp itself eligible for a
+        # broad Landlock grant; otherwise every tempfile-mkdtemp in an agent or
+        # harness would fail merely because the scoring hole lives there.
+        probe = os.path.join(tempfile.gettempdir(), f"benchkit-sandbox-probe-{os.getpid()}")
+        ws = Workspace({"probe.py": f"open({probe!r}, 'w').write('x'); print('tmp write ok')\n"})
+        try:
+            self.assertIn("tmp write ok", ws.run_python("probe.py"))
+            self.assertTrue(os.path.exists(probe))
+        finally:
+            if os.path.exists(probe):
+                os.unlink(probe)
+
+    def test_transcripts_are_write_only_in_the_sandbox(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as t:
+            projects = os.path.realpath(os.path.join(t, "projects"))
+            os.makedirs(projects)
+            code = f'''import os
+p = {projects!r}
+try:
+    os.listdir(p)
+    print("list-ok")
+except OSError:
+    print("list-denied")
+f = os.path.join(p, ".write-probe")
+try:
+    open(f, "w").write("x")
+    print("write-ok")
+except OSError:
+    print("write-denied")
+os.mkdir(os.path.join(p, "sub"))
+try:
+    os.link(f, os.path.join(p, "sub", ".linked-probe"))
+    print("link-ok")
+except OSError:
+    print("link-denied")
+try:
+    os.rename(f, os.path.join(p, "sub", ".renamed-probe"))
+    print("rename-ok")
+except OSError:
+    print("rename-denied")
+'''
+            with mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": t}):
+                cmd = sandbox.wrap([sys.executable, "-c", code])
+            r = subprocess.run(cmd, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("list-denied", r.stdout)
+        self.assertIn("write-ok", r.stdout)
+        self.assertIn("link-denied", r.stdout)
+        self.assertIn("rename-denied", r.stdout)
+        self.assertNotIn("list-ok", r.stdout)
+        self.assertNotIn("link-ok", r.stdout)
+        self.assertNotIn("rename-ok", r.stdout)
+
+    def test_non_editable_benchkit_in_venv_stays_unreadable(self):
+        # A read-only virtualenv exception must not reopen a copied benchkit
+        # package inside that virtualenv.
+        import subprocess
+        with tempfile.TemporaryDirectory() as t:
+            root = os.path.realpath(t)
+            open(os.path.join(root, "pyproject.toml"), "w").close()
+            copied = os.path.join(root, ".venv", "lib", "python3.11",
+                                  "site-packages", "benchkit", "agentic")
+            os.makedirs(copied)
+            open(os.path.join(root, ".venv", "pyvenv.cfg"), "w").close()
+            hidden = os.path.join(copied, "tasks_hard.py")
+            with open(hidden, "w") as f:
+                f.write("secret = '0033123456789'\n")
+            code = f'''import os
+try:
+    print("read:" + open({hidden!r}).read(10))
+except OSError:
+    print("read-denied")
+try:
+    print("venv-cfg:" + open({os.path.join(root, ".venv", "pyvenv.cfg")!r}).read(1))
+except OSError:
+    print("venv-cfg-denied")
+'''
+            with mock.patch.object(sandbox, "_repo_root", return_value=root):
+                cmd = sandbox.wrap([sys.executable, "-c", code])
+            r = subprocess.run(cmd, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("read-denied", r.stdout)
+        self.assertNotIn("0033123456789", r.stdout)
 
     def test_scoring_still_reads_hidden_tests(self):
         # check() is not sandboxed: the oracle solution passes its hidden tests
