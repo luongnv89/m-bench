@@ -637,11 +637,15 @@ table.results .score-cell .unit { font-size: 0.62rem; font-weight: 400; color: v
    keep the real column headers, so the labels are removed from the a11y tree */
 .leaderboard-wrap { margin-bottom: 1rem; }
 table.results.leaderboard { min-width: 980px; }
+table.results.leaderboard th .sort { white-space: nowrap; }
 table.results .th-sub { display: block; margin-top: 0.15rem; font-size: 0.62rem; font-weight: 400; color: var(--ink-dim); text-transform: none; letter-spacing: 0.02em; }
 table.results .lb-cell { white-space: normal; min-width: 8rem; }
-table.results .lb-score { display: block; font-family: var(--font-mono); font-size: 1rem; font-weight: 600; color: var(--ink); }
+table.results .lb-score { display: block; font-family: var(--font-mono); font-size: 1rem; font-weight: 600; color: var(--ink); text-decoration: none; }
+table.results a.lb-score:hover { color: var(--volt); }
 table.results .lb-meta, table.results .lb-speed { display: block; font-size: 0.66rem; font-weight: 400; color: var(--ink-dim); }
 table.results .lb-speed { color: var(--volt); }
+table.results .lb-speed.missing { color: var(--ink-dim); }
+table.results .lb-unit { font-size: 0.62rem; font-weight: 400; color: var(--ink-dim); }
 table.results .lb-empty { color: var(--ink-dim); }
 table.results .speed-cell { font-family: var(--font-mono); white-space: nowrap; }
 table.results .speed-cell .unit { font-size: 0.62rem; color: var(--ink-dim); margin-left: 0.25rem; }
@@ -812,6 +816,35 @@ footer {
   .filter-reset { margin-left: 0; align-self: end; }
   section { padding: 3.5rem 0; }
   .cta-band { padding: 1.75rem; }
+  /* leaderboard rows become cards: model first, then score/speed cells in pairs */
+  table.results.leaderboard { min-width: 0; }
+  table.results.leaderboard thead tr {
+    display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.75rem;
+    background: var(--surface-2); border-bottom: 1px solid var(--line-strong);
+  }
+  table.results.leaderboard th { padding: 0; border: none; background: none; }
+  table.results.leaderboard th:first-child { display: none; }
+  table.results.leaderboard th .sort { border: 1px solid var(--line-strong); padding: 0.35rem 0.5rem; }
+  table.results.leaderboard th .th-sub { display: none; }
+  table.results.leaderboard tbody tr {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch;
+    gap: 0.55rem 0.7rem; padding: 0.85rem 0.9rem; border-bottom: 1px solid var(--line);
+  }
+  table.results.leaderboard tbody tr:last-child { border-bottom: none; }
+  table.results.leaderboard td { padding: 0; border: none; font-size: 0.74rem; }
+  table.results.leaderboard td:first-child { display: none; }
+  table.results.leaderboard td.model-cell { grid-column: 1 / -1; order: 0; flex: none; margin: 0; font-size: 0.9rem; }
+  table.results.leaderboard td:nth-child(3) { grid-column: 1 / -1; color: var(--ink-dim); }
+  table.results.leaderboard td.lb-cell {
+    min-width: 0; padding: 0.45rem 0.5rem; border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.015); text-align: left;
+  }
+  table.results.leaderboard td.lb-cell.empty { display: none; }
+  table.results.leaderboard td.lb-cell .col-label {
+    position: static; width: auto; height: auto; clip: none; overflow: visible;
+    display: block; margin: 0 0 0.2rem; color: var(--ink-dim);
+    font-size: 0.6rem; letter-spacing: 0.07em; text-transform: uppercase;
+  }
 }
 /* phones: the 8-column ledger becomes stacked rows (model + score on top,
    the rest as a meta line); the header turns into a row of sort chips */
@@ -839,25 +872,6 @@ footer {
   table.results .score-cell .s-num { min-width: 0; }
   table.results .score-cell .unit { min-width: 0; }
 
-  /* leaderboard rows become cards: model first, then score/speed cells in pairs */
-  table.results.leaderboard thead tr { display: none; }
-  table.results.leaderboard tbody tr {
-    display: grid; grid-template-columns: 1fr 1fr; align-items: stretch;
-    gap: 0.55rem 0.7rem;
-  }
-  table.results.leaderboard td:first-child { display: none; }
-  table.results.leaderboard td.model-cell { grid-column: 1 / -1; order: 0; flex: none; margin: 0; }
-  table.results.leaderboard td:nth-child(3) { grid-column: 1 / -1; color: var(--ink-dim); }
-  table.results.leaderboard td.lb-cell {
-    min-width: 0; padding: 0.45rem 0.5rem; border: 1px solid var(--line);
-    background: rgba(255, 255, 255, 0.015);
-  }
-  table.results.leaderboard td.lb-cell.empty { display: none; }
-  table.results.leaderboard td.lb-cell .col-label {
-    position: static; width: auto; height: auto; clip: none; overflow: visible;
-    display: block; margin: 0 0 0.2rem; color: var(--ink-dim);
-    font-size: 0.6rem; letter-spacing: 0.07em; text-transform: uppercase;
-  }
 }
 @media (max-width: 375px) {
   .wrap { width: min(100% - 1.5rem, var(--max)); }

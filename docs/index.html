@@ -170,8 +170,9 @@
         <header class="section-head">
           <p class="kicker">Ledger</p>
           <h2 id="results-title">Model leaderboard. Every run underneath.</h2>
-          <p>Best measured score per suite for each model and machine, with the exact harness, mode and thinking state printed under the score.
-            Speed is mean output tokens/second per generation or agentic attempt — not aggregate throughput. Blank cells were not measured.
+          <p>Repeated runs of the same setup collapse to their latest measurement; the leaderboard then shows the best measured setup
+            per suite for each model and machine, with the exact harness, mode, thinking state and date printed under the score.
+            Each score links to its source report. Speed is mean output tokens/second per generation or agentic attempt — not aggregate throughput. Blank cells were not measured.
             Live rows measure the whole daily setup, never the isolated model. System One and phishing runs live on <a href="system-one.html">their own page</a>.</p>
         </header>
 
@@ -191,7 +192,7 @@
             <tbody id="leaderboard-body" role="rowgroup"></tbody>
           </table>
         </div>
-        <p class="chart-note leaderboard-note">Ranked by best <span class="mono">agentic-hard</span> score by default; click a suite or speed column to rerank. Ties inside ≈8 points are noise at two samples.</p>
+        <p class="chart-note leaderboard-note">Ranked by best <span class="mono">agentic-hard</span> score by default; click a suite or speed column to rerank. Ties inside ≈8 points are noise at two samples; one-sample live rows are noisier still.</p>
 
         <div class="chart-title ledger-title">Run ledger · every measured arm</div>
         <details class="model-picker" data-model-picker></details>

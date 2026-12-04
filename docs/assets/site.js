@@ -539,8 +539,13 @@
 
   function leaderCell(r, label) {
     if (!r) return `<td class="num lb-cell empty" role="cell"><span class="col-label">${esc(label)}</span><span class="lb-empty">—</span></td>`;
-    const speed = typeof r.speed === "number" ? r.speed.toFixed(1) + " tok/s" : "speed not recorded";
-    return `<td class="num lb-cell" role="cell"><span class="col-label">${esc(label)}</span><span class="lb-score">${r.score.toFixed(1)}</span><span class="lb-meta">${esc(leaderSetup(r))}</span><span class="lb-speed">${esc(speed)}</span></td>`;
+    const speed = typeof r.speed === "number"
+      ? `<span class="lb-speed">${r.speed.toFixed(1)} tok/s</span>`
+      : '<span class="lb-speed missing">speed not recorded</span>';
+    const score = r.report
+      ? `<a class="lb-score" href="${gh(r.report)}" rel="noopener" aria-label="Open report for ${esc(r.model)} ${esc(label)}">${r.score.toFixed(1)}</a>`
+      : `<span class="lb-score">${r.score.toFixed(1)}</span>`;
+    return `<td class="num lb-cell" role="cell"><span class="col-label">${esc(label)}</span>${score}<span class="lb-meta">${esc(leaderSetup(r))}</span>${speed}</td>`;
   }
 
   function renderLeaderboard() {
@@ -571,7 +576,7 @@
         ${leaderCell(g.best.all, "all")}
         ${leaderCell(g.best["agentic-hard"], "agentic-hard")}
         ${leaderCell(g.best["agentic-all"], "agentic-all")}
-        <td class="num lb-cell" role="cell"><span class="col-label">Best speed</span>${peak ? `<span class="lb-score">${peak.speed.toFixed(1)}</span><span class="lb-meta">${esc(peak.suite)} · ${esc(leaderSetup(peak))}</span><span class="lb-speed">tok/s</span>` : '<span class="lb-empty">—</span>'}</td>
+        <td class="num lb-cell${peak ? "" : " empty"}" role="cell"><span class="col-label">Best speed</span>${peak ? `<a class="lb-score" href="${gh(peak.report)}" rel="noopener" aria-label="Open report for ${esc(peak.model)} best speed">${peak.speed.toFixed(1)} <span class="lb-unit">tok/s</span></a><span class="lb-meta">${esc(peak.suite)} · ${esc(leaderSetup(peak))}</span>` : '<span class="lb-empty">—</span>'}</td>
       </tr>`;
     }).join("");
 
