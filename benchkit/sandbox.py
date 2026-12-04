@@ -29,6 +29,7 @@ result file says the hidden tests were *not* protected, rather than implying
 they were. ``BENCH_SANDBOX=0`` turns wrapping off explicitly (recorded as
 ``"disabled"``).
 """
+
 import base64
 import glob
 import json
@@ -65,16 +66,28 @@ FS_TRUNCATE = 1 << 14
 FS_IOCTL_DEV = 1 << 15
 
 FS_RO = FS_EXECUTE | FS_READ_FILE | FS_READ_DIR
-FS_RW = (FS_RO | FS_WRITE_FILE | FS_REMOVE_DIR | FS_REMOVE_FILE |
-         FS_MAKE_CHAR | FS_MAKE_DIR | FS_MAKE_REG | FS_MAKE_SOCK |
-         FS_MAKE_FIFO | FS_MAKE_BLOCK | FS_MAKE_SYM | FS_REFER |
-         FS_TRUNCATE | FS_IOCTL_DEV)
+FS_RW = (
+    FS_RO
+    | FS_WRITE_FILE
+    | FS_REMOVE_DIR
+    | FS_REMOVE_FILE
+    | FS_MAKE_CHAR
+    | FS_MAKE_DIR
+    | FS_MAKE_REG
+    | FS_MAKE_SOCK
+    | FS_MAKE_FIFO
+    | FS_MAKE_BLOCK
+    | FS_MAKE_SYM
+    | FS_REFER
+    | FS_TRUNCATE
+    | FS_IOCTL_DEV
+)
 # Writes, regular-file/directory creation and truncation, but no read,
 # directory listing, execute, unlink or cross-directory link/rename. This is
 # for session transcripts a harness legitimately appends to. REFER is
 # deliberately absent: a hard link or rename must not move a transcript outside
 # the write-only hierarchy where a broader rule might make it readable.
-FS_WRITE_ONLY = (FS_WRITE_FILE | FS_MAKE_DIR | FS_MAKE_REG | FS_TRUNCATE)
+FS_WRITE_ONLY = FS_WRITE_FILE | FS_MAKE_DIR | FS_MAKE_REG | FS_TRUNCATE
 # Directory-only rights make the kernel reject a rule whose fd is a file.
 FS_FILE_RIGHTS = FS_EXECUTE | FS_WRITE_FILE | FS_READ_FILE | FS_TRUNCATE | FS_IOCTL_DEV
 
@@ -90,8 +103,7 @@ def _repo_root():
 def _git(root, *args):
     """stdout of ``git -C root *args``, or None on any failure (never fatal)."""
     try:
-        out = subprocess.run(["git", "-C", root, *args],
-                             capture_output=True, text=True, timeout=10)
+        out = subprocess.run(["git", "-C", root, *args], capture_output=True, text=True, timeout=10)
     except (OSError, subprocess.SubprocessError):
         return None
     return out.stdout if out.returncode == 0 else None
@@ -117,9 +129,11 @@ def _git_common_dir(root):
 def _git_worktrees(root):
     """Every working tree of the repository *root* belongs to (main included)."""
     out = _git(root, "worktree", "list", "--porcelain") or ""
-    return [os.path.realpath(line[len("worktree "):])
-            for line in out.splitlines()
-            if line.startswith("worktree ") and line[len("worktree "):].strip()]
+    return [
+        os.path.realpath(line[len("worktree ") :])
+        for line in out.splitlines()
+        if line.startswith("worktree ") and line[len("worktree ") :].strip()
+    ]
 
 
 def scoring_root():
@@ -166,14 +180,14 @@ def protected_paths():
             paths.append(common)
             # From a worktree the common dir is <main checkout>/.git: the main
             # checkout's working tree holds the hidden tests and results/ too.
-            if (os.path.basename(common) == ".git"
-                    and common != os.path.realpath(os.path.join(root, ".git"))):
+            if os.path.basename(common) == ".git" and common != os.path.realpath(
+                os.path.join(root, ".git")
+            ):
                 paths.append(os.path.dirname(common))
         paths += _git_worktrees(root)
     # Drop any path already covered by another one.
     paths = sorted(set(paths))
-    return [p for p in paths
-            if not any(p != q and p.startswith(q + os.sep) for q in paths)]
+    return [p for p in paths if not any(p != q and p.startswith(q + os.sep) for q in paths)]
 
 
 def transcript_paths():
@@ -245,20 +259,21 @@ def mechanism():
 def _profile(n_denied, n_allowed, n_redenied=0, n_writeonly=0):
     """SBPL profile; paths arrive as -D parameters so nothing needs escaping."""
     lines = ["(version 1)", "(allow default)"]
-    lines += [f'(deny file-read* file-write* (subpath (param "DENY{i}")))'
-              for i in range(n_denied)]
+    lines += [f'(deny file-read* file-write* (subpath (param "DENY{i}")))' for i in range(n_denied)]
     # Later rules win: re-allow reading (only) the virtualenvs...
-    lines += [f'(allow file-read* (subpath (param "ALLOW{i}")))'
-              for i in range(n_allowed)]
+    lines += [f'(allow file-read* (subpath (param "ALLOW{i}")))' for i in range(n_allowed)]
     # ...except any copy of benchkit installed inside one of them.
-    lines += [f'(deny file-read* file-write* (subpath (param "REDENY{i}")))'
-              for i in range(n_redenied)]
+    lines += [
+        f'(deny file-read* file-write* (subpath (param "REDENY{i}")))' for i in range(n_redenied)
+    ]
     # Transcripts can be created/appended but never read back inside the
     # agent. Do not use file-write* here: unlink, link and rename operations
     # must stay denied so a transcript cannot be moved or hard-linked out from
     # under the write-only rule.
-    lines += [f'(allow file-write-create file-write-data (subpath (param "WRITEONLY{i}")))'
-              for i in range(n_writeonly)]
+    lines += [
+        f'(allow file-write-create file-write-data (subpath (param "WRITEONLY{i}")))'
+        for i in range(n_writeonly)
+    ]
     return "\n".join(lines)
 
 
@@ -409,8 +424,11 @@ def describe():
     boundary unless they are worktrees of this checkout.
     """
     m = mechanism()
-    return {"mechanism": m, "hidden_tests_protected": m in ("sandbox-exec", "landlock"),
-            "scope": "local filesystem"}
+    return {
+        "mechanism": m,
+        "hidden_tests_protected": m in ("sandbox-exec", "landlock"),
+        "scope": "local filesystem",
+    }
 
 
 _warned = False
@@ -423,8 +441,14 @@ def warn_if_unprotected(stream=None):
     if m in ("sandbox-exec", "landlock") or _warned:
         return
     _warned = True
-    why = ("BENCH_SANDBOX=0" if m == "disabled"
-           else "no sandbox mechanism is available on this platform")
-    print(f"warning: agent subprocesses are not sandboxed ({why}); they can read "
-          "the hidden tests of agentic-hard tasks, so those scores are not "
-          "tamper-proof.", file=stream or sys.stderr)
+    why = (
+        "BENCH_SANDBOX=0"
+        if m == "disabled"
+        else "no sandbox mechanism is available on this platform"
+    )
+    print(
+        f"warning: agent subprocesses are not sandboxed ({why}); they can read "
+        "the hidden tests of agentic-hard tasks, so those scores are not "
+        "tamper-proof.",
+        file=stream or sys.stderr,
+    )

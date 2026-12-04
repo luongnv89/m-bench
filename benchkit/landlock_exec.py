@@ -5,6 +5,7 @@ separate because Landlock restriction is irreversible: benchkit itself must
 never install the ruleset in the benchmark process. Everything needed for the
 exec (notably ctypes) is imported before the ruleset is applied.
 """
+
 import base64
 import ctypes
 import json
@@ -63,7 +64,7 @@ def abi_version():
 
 def supported_fs_rights(abi):
     """Filesystem rights defined at *abi* (network and scope stay unhandled)."""
-    rights = (1 << 13) - 1                    # ABI 1: bits 0..12
+    rights = (1 << 13) - 1  # ABI 1: bits 0..12
     if abi >= 2:
         rights |= FS_REFER
     if abi >= 3:
@@ -106,8 +107,9 @@ def apply_rules(rules):
         _raise_errno("prctl(PR_SET_NO_NEW_PRIVS) failed")
 
     attr = _RulesetAttr(handled)
-    ruleset_fd = libc.syscall(SYS_LANDLOCK_CREATE_RULESET,
-                              ctypes.byref(attr), ctypes.sizeof(attr), 0)
+    ruleset_fd = libc.syscall(
+        SYS_LANDLOCK_CREATE_RULESET, ctypes.byref(attr), ctypes.sizeof(attr), 0
+    )
     if ruleset_fd < 0:
         _raise_errno("landlock_create_ruleset failed")
     try:
@@ -123,9 +125,13 @@ def apply_rules(rules):
                 continue
             try:
                 rule = _PathBeneathAttr(access, parent_fd)
-                rc = libc.syscall(SYS_LANDLOCK_ADD_RULE, ruleset_fd,
-                                  LANDLOCK_RULE_PATH_BENEATH,
-                                  ctypes.byref(rule), 0)
+                rc = libc.syscall(
+                    SYS_LANDLOCK_ADD_RULE,
+                    ruleset_fd,
+                    LANDLOCK_RULE_PATH_BENEATH,
+                    ctypes.byref(rule),
+                    0,
+                )
                 if rc != 0:
                     _raise_errno(f"landlock_add_rule failed for {path}")
             finally:
