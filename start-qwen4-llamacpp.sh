@@ -12,7 +12,7 @@ BIN="${QWEN4_LLAMA_SERVER:-/home/montimage/.local/libexec/qwen4-llamacpp/llama-s
 MODEL="${QWEN4_MODEL:-/home/montimage/models/Qwen4-35B-A3B-GGUF/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf}"
 PORT="${QWEN4_PORT:-8801}"
 CTX_SIZE="${QWEN4_CTX_SIZE:-262144}"
-PARALLEL="${QWEN4_PARALLEL:-12}"
+PARALLEL="${QWEN4_PARALLEL:-2}"
 THREADS="${QWEN4_THREADS:-20}"
 
 # The routed experts and ordinary layer weights are GPU-resident. The separate
