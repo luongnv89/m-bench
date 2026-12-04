@@ -125,27 +125,39 @@ class TestParsers(unittest.TestCase):
     def test_engine_process_classification_uses_executable_not_script_text(self):
         self.assertEqual(sut._engine_name(["/usr/bin/ollama", "serve"]), "ollama")
         self.assertEqual(sut._engine_name(["/opt/llama-server", "--port", "8080"]), "llama.cpp")
-        self.assertEqual(sut._engine_name(["python", "-m", "vllm.entrypoints.openai.api_server"]), "vllm")
+        self.assertEqual(
+            sut._engine_name(["python", "-m", "vllm.entrypoints.openai.api_server"]), "vllm"
+        )
         shell = ["bash", "-c", "echo document llama-server and vllm in a script"]
         self.assertIsNone(sut._engine_name(shell))
 
     def test_remote_endpoint_does_not_claim_a_local_engine_process(self):
         proc = {"name": "vllm", "pid": 1, "argv": ["vllm", "serve", "org/model", "--port", "8000"]}
         with mock.patch.object(sut, "_engine_processes", return_value=[proc]):
-            selected, reason = sut._select_engine_process("https://api.example.test/v1", "org/model")
+            selected, reason = sut._select_engine_process(
+                "https://api.example.test/v1", "org/model"
+            )
         self.assertIsNone(selected)
         self.assertIn("remote", reason)
 
     def test_unavailable_engine_sources_are_null_with_reasons(self):
         with (
             mock.patch.object(sut, "_engine_processes", return_value=[]),
-            mock.patch.object(sut, "_endpoint_version", return_value=(None, "no endpoint metadata")),
+            mock.patch.object(
+                sut, "_endpoint_version", return_value=(None, "no endpoint metadata")
+            ),
         ):
             engine = sut._collect_engine(None)
         unavailable = engine["_unavailable"]
         for key in (
-            "name", "version", "image_digest_or_commit", "endpoint", "model_id",
-            "quantization", "served_model_id", "serving_config",
+            "name",
+            "version",
+            "image_digest_or_commit",
+            "endpoint",
+            "model_id",
+            "quantization",
+            "served_model_id",
+            "serving_config",
         ):
             self.assertIsNone(engine[key])
             self.assertIn(key, unavailable)
@@ -158,13 +170,22 @@ class TestParsers(unittest.TestCase):
         self.assertEqual(parsed["frequency_mhz"]["_unavailable"]["min"], "no min")
 
     def test_no_gpu_probe_is_null_with_reason(self):
-        with mock.patch.object(sut, "_query_gpu", side_effect=RuntimeError("nvidia-smi is not installed")):
+        with mock.patch.object(
+            sut, "_query_gpu", side_effect=RuntimeError("nvidia-smi is not installed")
+        ):
             gpus = sut._collect_gpus()
         self.assertIsNone(gpus["gpus"])
         self.assertIn("nvidia-smi", gpus["_unavailable"]["gpus"])
 
     def test_secret_launch_args_and_environment_values_are_redacted(self):
-        argv = ["server", "--api-key", "secret-value", "--authorization=Bearer secret", "--port", "8000"]
+        argv = [
+            "server",
+            "--api-key",
+            "secret-value",
+            "--authorization=Bearer secret",
+            "--port",
+            "8000",
+        ]
         redacted = sut._redact_cmdline(argv)
         self.assertNotIn("secret-value", " ".join(redacted))
         self.assertNotIn("Bearer secret", " ".join(redacted))
@@ -180,8 +201,6 @@ class TestParsers(unittest.TestCase):
         self.assertEqual(env["VLLM_CONFIG"], "<redacted>")
         self.assertEqual(env["CUDA_VISIBLE_DEVICES"], "0")
         self.assertNotIn("HOME", env)
-
-
 
     def test_weights_metadata_hashes_all_gguf_shards(self):
         with tempfile.TemporaryDirectory() as d:
@@ -230,6 +249,7 @@ class TestParsers(unittest.TestCase):
         self.assertEqual(meta["systemd_unit"], "vllm-qwen")
         self.assertEqual(meta["image_digest"], "sha256:abcdef0123456789")
 
+
 class TestHash(unittest.TestCase):
     def test_hash_ignores_dynamic_fields(self):
         a = minimal_sut()
@@ -254,7 +274,6 @@ class TestHash(unittest.TestCase):
         b = json.loads(json.dumps(a))
         self.assertEqual(sut.sut_hash(a), sut.sut_hash(b))
 
-
     def test_collection_samples_between_start_and_end(self):
         with (
             mock.patch.object(sut, "capture_snapshot", side_effect=lambda cfg=None: minimal_snap()),
@@ -272,18 +291,25 @@ class TestHash(unittest.TestCase):
         self.assertTrue(collection.samples)
         self.assertEqual(digest, sut.sut_hash(block))
 
+
 class TestStampAndReport(unittest.TestCase):
     def test_stamp_adds_sut_and_bumped_schema(self):
         block = minimal_sut()
         digest = sut.sut_hash(block)
-        stamped = fingerprint.stamp({"pass_at_1": 0.5}, SUITES["core16"][:1], dict(block, _sut_hash=digest))
+        stamped = fingerprint.stamp(
+            {"pass_at_1": 0.5}, SUITES["core16"][:1], dict(block, _sut_hash=digest)
+        )
         self.assertEqual(stamped["schema_version"], 2)
         self.assertEqual(stamped["sut_hash"], digest)
         self.assertEqual(stamped["sut"]["schema_version"], sut.SUT_SCHEMA_VERSION)
         self.assertNotIn("_sut_hash", stamped["sut"])
 
     def test_report_renders_legacy_as_not_recorded(self):
-        run = {"summary": summary_with_sut(minimal_sut(), "a" * 64), "results": [], "_path": "a.json"}
+        run = {
+            "summary": summary_with_sut(minimal_sut(), "a" * 64),
+            "results": [],
+            "_path": "a.json",
+        }
         del run["summary"]["sut"], run["summary"]["sut_hash"]
         md = report.build([run], title="t", group=False)
         self.assertIn("## System under test", md)
@@ -311,7 +337,15 @@ class TestStampAndReport(unittest.TestCase):
                 engine = block[side]["serving_engine"]
                 engine["model_id"] = "stable-endpoint-alias"
                 engine["weights"] = {"path": weights, "manifest_sha256": model}
-                engine["launch"]["argv"] = ["server", "serve", model, "--model", weights, "--alias", "stable-endpoint-alias"]
+                engine["launch"]["argv"] = [
+                    "server",
+                    "serve",
+                    model,
+                    "--model",
+                    weights,
+                    "--alias",
+                    "stable-endpoint-alias",
+                ]
                 engine["launch"]["launcher"] = {"model_id": model, "sha256": model}
             return block
 

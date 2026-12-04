@@ -1274,7 +1274,7 @@ def _host_text(snap):
         )
     else:
         cpu_text = f"{cpu.get('logical_cpus') or '?'} logical CPUs"
-    freq = ((cpu.get("frequency_mhz") or {}).get("max"))
+    freq = (cpu.get("frequency_mhz") or {}).get("max")
     if freq:
         cpu_text += f" @ max {_fmt(freq)} MHz"
     mem = _fmt_bytes((host.get("memory") or {}).get("ram_bytes"))
@@ -1303,8 +1303,16 @@ def _os_text(snap):
     os_info = snap.get("os") or {}
     distro = (os_info.get("distro") or {}).get("name") or os_info.get("system")
     kernel = os_info.get("kernel")
-    python = ((os_info.get("python") or {}).get("version"))
-    bits = [x for x in (distro, f"kernel {kernel}" if kernel else None, f"Python {python}" if python else None) if x]
+    python = (os_info.get("python") or {}).get("version")
+    bits = [
+        x
+        for x in (
+            distro,
+            f"kernel {kernel}" if kernel else None,
+            f"Python {python}" if python else None,
+        )
+        if x
+    ]
     return ", ".join(bits) if bits else "not recorded"
 
 
@@ -1414,8 +1422,14 @@ def _sut_categories(sut):
     except Exception:  # noqa: BLE001 — malformed legacy data must not break reports
         return {}
     return {
-        "hardware": {"start": view.get("start", {}).get("host"), "end": view.get("end", {}).get("host")},
-        "operating system": {"start": view.get("start", {}).get("os"), "end": view.get("end", {}).get("os")},
+        "hardware": {
+            "start": view.get("start", {}).get("host"),
+            "end": view.get("end", {}).get("host"),
+        },
+        "operating system": {
+            "start": view.get("start", {}).get("os"),
+            "end": view.get("end", {}).get("os"),
+        },
         "serving engine": {
             "start": _engine_build_view(view.get("start", {}).get("serving_engine")),
             "end": _engine_build_view(view.get("end", {}).get("serving_engine")),
@@ -1456,7 +1470,9 @@ def _system_under_test_section(runs, labels):
 
     if len(recorded) < len(runs):
         missing = ", ".join(
-            label for run, label in zip(runs, labels) if not isinstance(run["summary"].get("sut"), dict)
+            label
+            for run, label in zip(runs, labels)
+            if not isinstance(run["summary"].get("sut"), dict)
         )
         out.append(
             f"⚠ SUT provenance is **not recorded** for {missing}; those legacy rows cannot "
@@ -1493,7 +1509,9 @@ def _system_under_test_section(runs, labels):
                 "builds differ. Treat the comparison with caution.\n"
             )
     elif len(recorded) >= 2:
-        out.append("All recorded runs share one `sut_hash`; hardware, OS and serving-engine identity match.\n")
+        out.append(
+            "All recorded runs share one `sut_hash`; hardware, OS and serving-engine identity match.\n"
+        )
     out.append(
         "<sub>The hash covers stable hardware, OS and serving-engine fields captured at "
         "the start and end of each run. Background load, timestamps and process ids are "

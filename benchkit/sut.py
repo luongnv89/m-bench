@@ -28,7 +28,9 @@ from urllib.parse import urlparse
 
 SUT_SCHEMA_VERSION = 1
 
-_SECRET_RE = re.compile(r"(?i)(token|secret|password|passwd|credential|api[_-]?key|authorization|bearer)")
+_SECRET_RE = re.compile(
+    r"(?i)(token|secret|password|passwd|credential|api[_-]?key|authorization|bearer)"
+)
 _STATIC_GPU_FIELDS = (
     "name",
     "memory.total",
@@ -537,7 +539,11 @@ def _collect_os():
         },
     }
     if not out["kernel_cmdline"]:
-        _missing(out, "kernel_cmdline", "/proc/cmdline is not readable or not exposed on this operating system")
+        _missing(
+            out,
+            "kernel_cmdline",
+            "/proc/cmdline is not readable or not exposed on this operating system",
+        )
     if not out["container_runtime"]:
         # Null is meaningful here on bare metal as well as in an unidentified
         # container; it is a fact about the namespace, not a missing probe.
@@ -663,7 +669,10 @@ def _engine_binary_sha256(proc):
     if proc.get("name") == "vllm":
         return None, "vLLM is Python-managed; the interpreter hash is not the engine build"
     if _process_containerised(proc.get("pid")):
-        return None, "the serving binary lives in a container filesystem; use the image digest instead"
+        return (
+            None,
+            "the serving binary lives in a container filesystem; use the image digest instead",
+        )
     path = proc["argv"][0]
     if not os.path.isfile(path):
         return None, "the serving-engine executable path is not readable"
@@ -703,9 +712,7 @@ def _select_engine_process(base_url, model_id=None):
     port = _endpoint_port(base_url)
     if model_id:
         aliased = [
-            p
-            for p in procs
-            if any(model_id == a or a.endswith("=" + model_id) for a in p["argv"])
+            p for p in procs if any(model_id == a or a.endswith("=" + model_id) for a in p["argv"])
         ]
         if len(aliased) == 1:
             return aliased[0], None
@@ -734,7 +741,11 @@ def _version_probe(proc):
     if not proc or not proc.get("argv"):
         return None, "no serving-engine process was identified", None
     if _process_containerised(proc.get("pid")):
-        return None, "the serving process lives in a container; no safe host-local version probe exists", None
+        return (
+            None,
+            "the serving process lives in a container; no safe host-local version probe exists",
+            None,
+        )
     binary = proc["argv"][0]
     candidates = []
     if proc["name"] == "vllm":
@@ -789,16 +800,33 @@ def _selective_env(environ=None):
     """The engine-shaping environment, redacted; never the process's whole env."""
     environ = os.environ if environ is None else environ
     prefixes = (
-        "CUDA_", "NVIDIA_", "VLLM_", "HF_", "OLLAMA_", "LLAMA_", "GGML_",
-        "HIP_", "ROCR_", "SYCL_", "ONEAPI_",
-        "CUTE_DSL", "TORCH", "FLASHINFER", "TRITON", "TRANSFORMERS_",
+        "CUDA_",
+        "NVIDIA_",
+        "VLLM_",
+        "HF_",
+        "OLLAMA_",
+        "LLAMA_",
+        "GGML_",
+        "HIP_",
+        "ROCR_",
+        "SYCL_",
+        "ONEAPI_",
+        "CUTE_DSL",
+        "TORCH",
+        "FLASHINFER",
+        "TRITON",
+        "TRANSFORMERS_",
     )
     exact = {"LD_LIBRARY_PATH", "LD_PRELOAD"}
     out = {}
     for key in sorted(environ):
         if key not in exact and not key.startswith(prefixes):
             continue
-        out[key] = "<redacted>" if _SECRET_RE.search(key) or _SECRET_RE.search(environ[key]) else environ[key]
+        out[key] = (
+            "<redacted>"
+            if _SECRET_RE.search(key) or _SECRET_RE.search(environ[key])
+            else environ[key]
+        )
     return out
 
 
@@ -858,7 +886,9 @@ def _infer_quantization(*values):
         return None
     # ``GGUF`` often appears in a directory name before the actual ``Q4_K_XL``
     # tag; scan quant tags first and use the container format only as fallback.
-    quant_tags = r"(?i)\b(NVFP4|MXFP4|FP8|FP4|BF16|FP16|INT8|INT4|AWQ|GPTQ|[IT]?Q[0-9](?:_[A-Z0-9]+)*)\b"
+    quant_tags = (
+        r"(?i)\b(NVFP4|MXFP4|FP8|FP4|BF16|FP16|INT8|INT4|AWQ|GPTQ|[IT]?Q[0-9](?:_[A-Z0-9]+)*)\b"
+    )
     m = re.search(quant_tags, text)
     if m:
         return m.group(1).upper()
@@ -894,9 +924,7 @@ def _weight_files(path):
         m = re.match(r"^(.*)-(\d{5})-of-(\d{5})\.gguf$", path)
         if m:
             stem, count = m.group(1), int(m.group(3))
-            shards = [
-                f"{stem}-{i:05d}-of-{count:05d}.gguf" for i in range(1, count + 1)
-            ]
+            shards = [f"{stem}-{i:05d}-of-{count:05d}.gguf" for i in range(1, count + 1)]
             if 1 < count <= 512 and all(os.path.isfile(p) for p in shards):
                 return shards, None
         return [path], None
@@ -918,9 +946,7 @@ def _weight_files(path):
     except OSError as e:
         return [], f"weights directory is not readable: {e}"
     files = sorted(
-        os.path.join(path, name)
-        for name in names
-        if name.endswith((".safetensors", ".gguf"))
+        os.path.join(path, name) for name in names if name.endswith((".safetensors", ".gguf"))
     )
     return files, None if files else "no safetensors or GGUF weights were visible in the directory"
 
@@ -967,11 +993,15 @@ def _weights_metadata(argv, environ=None):
         entries, manifest, reasons = _hash_weight_files(files)
         unavailable = {}
         if len(entries) > 1:
-            unavailable["sha256"] = "the weights are sharded; use manifest_sha256 and the per-file hashes"
+            unavailable["sha256"] = (
+                "the weights are sharded; use manifest_sha256 and the per-file hashes"
+            )
         if not revision:
             unavailable["hf_revision"] = "a local file or directory has no Hugging Face revision"
         if reasons:
-            unavailable["files"] = "; ".join(f"{os.path.basename(p)}: {r}" for p, r in reasons.items())
+            unavailable["files"] = "; ".join(
+                f"{os.path.basename(p)}: {r}" for p, r in reasons.items()
+            )
         return {
             "path": path,
             "sha256": entries[0].get("sha256") if len(entries) == 1 else None,
@@ -988,11 +1018,14 @@ def _weights_metadata(argv, environ=None):
         "files": [],
         "hf_revision": revision,
         "_unavailable": {
-            "path": resolve_reason or "no local weights file or directory was visible in the serving command line",
+            "path": resolve_reason
+            or "no local weights file or directory was visible in the serving command line",
             "sha256": "weights are remote, hidden by the service, or not visible to this user",
             "manifest_sha256": "no readable local weight files were available to hash",
             **(
-                {"hf_revision": "no --revision flag or HF_REVISION environment variable was recorded"}
+                {
+                    "hf_revision": "no --revision flag or HF_REVISION environment variable was recorded"
+                }
                 if not revision
                 else {}
             ),
@@ -1017,7 +1050,10 @@ def _collect_engine(cfg):
     if name in (None, "vllm"):
         launcher, launcher_reason = _launcher_metadata()
     else:
-        launcher, launcher_reason = None, f"the m-bench vLLM launcher does not describe the selected {name} process"
+        launcher, launcher_reason = (
+            None,
+            f"the m-bench vLLM launcher does not describe the selected {name} process",
+        )
     launcher_active = None
     launcher_state_reason = None
     launcher_image_digest = None
@@ -1028,7 +1064,9 @@ def _collect_engine(cfg):
             launcher.setdefault("_unavailable", {})["active"] = launcher_state_reason
         if launcher_active:
             launcher_image_digest = launcher.get("image_digest")
-    quant = _infer_quantization(model or "", getattr(cfg, "serving_config", "") or "", " ".join(argv))
+    quant = _infer_quantization(
+        model or "", getattr(cfg, "serving_config", "") or "", " ".join(argv)
+    )
     binary_sha256, binary_reason = _engine_binary_sha256(proc)
     proc_env = _process_env(proc["pid"]) if proc else None
     environment = _selective_env(proc_env) if proc_env is not None else None
@@ -1046,16 +1084,16 @@ def _collect_engine(cfg):
         "name": name,
         "version": version,
         "image_digest_or_commit": (
-            (endpoint_meta or {}).get("commit")
-            or probed_commit
-            or launcher_image_digest
+            (endpoint_meta or {}).get("commit") or probed_commit or launcher_image_digest
         ),
         "binary_sha256": binary_sha256,
         "endpoint": base_url,
         "endpoint_metadata": endpoint_meta,
         "model_id": model,
         "served_model_id": getattr(cfg, "served_model_id", None) if cfg is not None else None,
-        "serving_config": (getattr(cfg, "serving_config", None) or None) if cfg is not None else None,
+        "serving_config": (getattr(cfg, "serving_config", None) or None)
+        if cfg is not None
+        else None,
         "quantization": quant,
         "launch": {
             "pid": proc["pid"] if proc else None,
@@ -1075,27 +1113,39 @@ def _collect_engine(cfg):
         unavailable["name"] = proc_reason
         unavailable["launch"] = proc_reason
     if version is None:
-        unavailable["version"] = version_reason or endpoint_reason or "engine version is unavailable"
+        unavailable["version"] = (
+            version_reason or endpoint_reason or "engine version is unavailable"
+        )
     if not engine["image_digest_or_commit"]:
-        unavailable["image_digest_or_commit"] = "no container image digest or engine commit is exposed"
+        unavailable["image_digest_or_commit"] = (
+            "no container image digest or engine commit is exposed"
+        )
     if not engine["binary_sha256"]:
-        unavailable["binary_sha256"] = binary_reason or "the serving-engine binary could not be hashed"
+        unavailable["binary_sha256"] = (
+            binary_reason or "the serving-engine binary could not be hashed"
+        )
     if endpoint_meta is None:
         unavailable["endpoint_metadata"] = endpoint_reason
     if launcher is None:
         unavailable["launcher"] = launcher_reason
     if quant is None:
-        unavailable["quantization"] = "not inferable from the model id, serving config or launch flags"
+        unavailable["quantization"] = (
+            "not inferable from the model id, serving config or launch flags"
+        )
     if engine["served_model_id"] is None:
         unavailable["served_model_id"] = (
             "no separate served-model id was configured; the endpoint model id is the only recorded id"
         )
     if engine["serving_config"] is None:
-        unavailable["serving_config"] = "the benchmark was not attributed to a named m-bench serving config"
+        unavailable["serving_config"] = (
+            "the benchmark was not attributed to a named m-bench serving config"
+        )
     if engine["model_id"] is None:
         unavailable["model_id"] = "the benchmark configuration did not record an endpoint model id"
     if engine["endpoint"] is None:
-        unavailable["endpoint"] = "the benchmark configuration did not record an OpenAI-compatible endpoint"
+        unavailable["endpoint"] = (
+            "the benchmark configuration did not record an OpenAI-compatible endpoint"
+        )
     if unavailable:
         engine["_unavailable"] = unavailable
     return engine
@@ -1105,7 +1155,11 @@ def _gpu_dynamic():
     try:
         rows = _query_gpu(_DYNAMIC_GPU_FIELDS)
     except Exception as e:  # noqa: BLE001
-        return {"gpus": None, "gpu_processes": None, "_unavailable": {"gpus": str(e), "gpu_processes": str(e)}}
+        return {
+            "gpus": None,
+            "gpu_processes": None,
+            "_unavailable": {"gpus": str(e), "gpu_processes": str(e)},
+        }
     throttle_error = None
     try:
         throttles = _query_gpu((_THROTTLE_GPU_FIELD,))
@@ -1140,7 +1194,9 @@ def _gpu_dynamic():
         clocks = {"sm": row.get("clocks.sm"), "memory": row.get("clocks.mem")}
         gpu_unavailable = {}
         if clocks["sm"] is None:
-            clocks.setdefault("_unavailable", {})["sm"] = "current SM clock is not exposed by this GPU or driver"
+            clocks.setdefault("_unavailable", {})["sm"] = (
+                "current SM clock is not exposed by this GPU or driver"
+            )
         if clocks["memory"] is None:
             clocks.setdefault("_unavailable", {})["memory"] = (
                 "current memory clock is not exposed by this GPU or driver"
@@ -1233,7 +1289,9 @@ def _package_version():
     try:
         return metadata.version("m-bench")
     except metadata.PackageNotFoundError:
-        pyproject = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "pyproject.toml")
+        pyproject = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "pyproject.toml"
+        )
         m = re.search(r'^version\s*=\s*"([^"]+)"', _read(pyproject) or "", re.MULTILINE)
         return m.group(1) if m else None
 
@@ -1276,11 +1334,7 @@ _HASH_DROP_KEYS = {
 def _canonical(value):
     """Canonical JSON value for hashing: stable fields only, deterministic order."""
     if isinstance(value, dict):
-        return {
-            k: _canonical(v)
-            for k, v in sorted(value.items())
-            if k not in _HASH_DROP_KEYS
-        }
+        return {k: _canonical(v) for k, v in sorted(value.items()) if k not in _HASH_DROP_KEYS}
     if isinstance(value, list):
         return [_canonical(v) for v in value]
     return value

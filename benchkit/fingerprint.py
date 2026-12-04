@@ -22,14 +22,14 @@ or ``inspect.getsource`` of lambdas. It covers:
   ``oracle``) plus the agentic workspace, whose behaviour decides scoring. Line
   endings are normalised so a CRLF checkout hashes the same.
 """
+
 import hashlib
 import json
 import sys
 
 SCHEMA_VERSION = 2
 
-_DATA_FIELDS = ("id", "difficulty", "prompt", "tests", "files",
-                "state", "questions", "answer")
+_DATA_FIELDS = ("id", "difficulty", "prompt", "tests", "files", "state", "questions", "answer")
 _ENV_MODULE = "benchkit.agentic.env"
 
 
@@ -54,14 +54,12 @@ def _canonical(tasks):
             e["par"] = par_calls(t)
             modules.add(_ENV_MODULE)
         entries.append(e)
-    return {"tasks": entries,
-            "sources": {m: _module_text(m) for m in sorted(modules)}}
+    return {"tasks": entries, "sources": {m: _module_text(m) for m in sorted(modules)}}
 
 
 def suite_hash(tasks):
     """Deterministic sha256 hex digest of the task definitions that were run."""
-    blob = json.dumps(_canonical(tasks), sort_keys=True, ensure_ascii=True,
-                      separators=(",", ":"))
+    blob = json.dumps(_canonical(tasks), sort_keys=True, ensure_ascii=True, separators=(",", ":"))
     return hashlib.sha256(blob.encode("ascii")).hexdigest()
 
 
@@ -90,7 +88,9 @@ def stamp(summary, tasks, sut_collection=None):
             cfg = SimpleNamespace(**cfg_dict)
             sut_collection = sut_mod.immediate_collection(
                 cfg,
-                harness_block=summary.get("harness") if isinstance(summary.get("harness"), dict) else None,
+                harness_block=summary.get("harness")
+                if isinstance(summary.get("harness"), dict)
+                else None,
             )
         sut_block, digest = sut_collection.finish(sh)
     sut_block.pop("_sut_hash", None)

@@ -4,6 +4,7 @@ Scoring is pass@1 over hidden unit tests: the model's largest fenced code block
 is extracted, the task's tests are appended, and the whole thing runs in a
 subprocess with a timeout. Anything that does not print PASS is a failure.
 """
+
 import concurrent.futures as cf
 import os
 import re
@@ -30,7 +31,7 @@ CODE_RE = re.compile(r"```(?:python|py)?\s*\n(.*?)```", re.DOTALL)
 class Config:
     base_url: str = "http://localhost:8001/v1"
     model: str = "montimage-dgx-spark"
-    label: str = ""            # human name for this run, e.g. "Ornith-1.5 think-ON"
+    label: str = ""  # human name for this run, e.g. "Ornith-1.5 think-ON"
     thinking: bool = False
     max_tokens: int = 6000
     samples: int = 2
@@ -41,8 +42,8 @@ class Config:
     # model. A ranked cross-setup table needs something to key on, and a result
     # file that does not name its serving config and harness cannot be ranked
     # against one that used a different pair (issue #57).
-    serving_config: str = ""   # configs/<name>.sh active during the run
-    harness: str = ""          # harness name, or "" for benchkit's own loop
+    serving_config: str = ""  # configs/<name>.sh active during the run
+    harness: str = ""  # harness name, or "" for benchkit's own loop
     extra: dict = field(default_factory=dict)
 
     @classmethod
@@ -90,8 +91,13 @@ def _run_default(prog, timeout):
         f.write(prog)
         path = f.name
     try:
-        p = subprocess.run([sys.executable, path], capture_output=True, text=True,
-                           timeout=timeout, cwd=tempfile.gettempdir())
+        p = subprocess.run(
+            [sys.executable, path],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            cwd=tempfile.gettempdir(),
+        )
         ok = p.returncode == 0 and "PASS" in p.stdout
         err = (p.stderr or "").strip().splitlines()
         return ok, (err[-1] if err else "")
@@ -110,9 +116,17 @@ def _run_isolated(prog, timeout):
     """
     try:
         proc = subprocess.run(
-            ["unshare", "--net", "--mount", sys.executable, "-c",
-             f"exec {sys.executable} -c {prog!r}"],
-            capture_output=True, text=True, timeout=timeout,
+            [
+                "unshare",
+                "--net",
+                "--mount",
+                sys.executable,
+                "-c",
+                f"exec {sys.executable} -c {prog!r}",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
         )
         ok = proc.returncode == 0 and "PASS" in proc.stdout
         err = (proc.stderr or "").strip().splitlines()
@@ -124,6 +138,7 @@ def _run_isolated(prog, timeout):
 
 def _client(cfg):
     from openai import OpenAI
+
     return OpenAI(base_url=cfg.base_url, api_key="none", timeout=1800)
 
 
@@ -135,12 +150,20 @@ def generate(client, cfg, task, idx, system=SYSTEM):
         kw["temperature"] = cfg.temperature
     stream = client.chat.completions.create(
         model=cfg.model,
-        messages=[{"role": "system", "content": system},
-                  {"role": "user", "content": task["prompt"]}],
+        messages=[
+            {"role": "system", "content": system},
+            {"role": "user", "content": task["prompt"]},
+        ],
         max_tokens=cfg.max_tokens,
-        extra_body={"chat_template_kwargs": {"enable_thinking": cfg.thinking,
-                                             "preserve_thinking": cfg.thinking}},
-        stream=True, stream_options={"include_usage": True}, **kw,
+        extra_body={
+            "chat_template_kwargs": {
+                "enable_thinking": cfg.thinking,
+                "preserve_thinking": cfg.thinking,
+            }
+        },
+        stream=True,
+        stream_options={"include_usage": True},
+        **kw,
     )
     for ch in stream:
         if ch.usage:
@@ -155,11 +178,17 @@ def generate(client, cfg, task, idx, system=SYSTEM):
         chunks.append(piece)
     elapsed = time.perf_counter() - t0
     ct = getattr(usage, "completion_tokens", None) if usage else None
-    return dict(task=task["id"], difficulty=task["difficulty"], sample=idx,
-                text="".join(chunks), ttft=ttft, elapsed=elapsed,
-                prompt_tokens=getattr(usage, "prompt_tokens", None) if usage else None,
-                completion_tokens=ct,
-                tok_s=(ct / elapsed) if ct and elapsed else None)
+    return dict(
+        task=task["id"],
+        difficulty=task["difficulty"],
+        sample=idx,
+        text="".join(chunks),
+        ttft=ttft,
+        elapsed=elapsed,
+        prompt_tokens=getattr(usage, "prompt_tokens", None) if usage else None,
+        completion_tokens=ct,
+        tok_s=(ct / elapsed) if ct and elapsed else None,
+    )
 
 
 def run(tasks, cfg, on_result=None, keep_code=False):
@@ -172,9 +201,17 @@ def run(tasks, cfg, on_result=None, keep_code=False):
         try:
             gen = generate(client, cfg, task, i)
         except Exception as e:  # noqa: BLE001 — a dead backend must not kill the suite
-            r = dict(task=task["id"], difficulty=task["difficulty"], sample=i,
-                     passed=False, error=f"generation failed: {e}", tok_s=None,
-                     ttft=None, elapsed=None, completion_tokens=None)
+            r = dict(
+                task=task["id"],
+                difficulty=task["difficulty"],
+                sample=i,
+                passed=False,
+                error=f"generation failed: {e}",
+                tok_s=None,
+                ttft=None,
+                elapsed=None,
+                completion_tokens=None,
+            )
             if on_result:
                 on_result(r)
             return r
@@ -226,10 +263,12 @@ def _cost(rows):
     toks = [tokens_of(r) for r in rows]
     reported = [t for t in toks if t != (None, None)]
     return dict(
-        samples=len(rows), tokens_reported=len(reported),
+        samples=len(rows),
+        tokens_reported=len(reported),
         input_tokens=_mean([t[0] for t in reported]),
         output_tokens=_mean([t[1] for t in reported]),
-        seconds=_mean([r.get("elapsed") for r in rows]))
+        seconds=_mean([r.get("elapsed") for r in rows]),
+    )
 
 
 def cost_by_task(results):
@@ -291,21 +330,23 @@ def _summarize_common(results, cfg, wall, n_tasks):
 
     return dict(
         **headline(results),
-        config=asdict(cfg), tasks=n_tasks, generations=len(results),
-        pass_all_samples=sum(1 for v in by_task.values()
-                             if all(r["passed"] for r in v)) / max(1, len(by_task)),
-        pass_any_sample=sum(1 for v in by_task.values()
-                            if any(r["passed"] for r in v)) / max(1, len(by_task)),
+        config=asdict(cfg),
+        tasks=n_tasks,
+        generations=len(results),
+        pass_all_samples=sum(1 for v in by_task.values() if all(r["passed"] for r in v))
+        / max(1, len(by_task)),
+        pass_any_sample=sum(1 for v in by_task.values() if any(r["passed"] for r in v))
+        / max(1, len(by_task)),
         wall_seconds=wall,
         mean_completion_tokens=sum(toks) / len(toks) if toks else None,
         median_completion_tokens=sorted(toks)[len(toks) // 2] if toks else None,
         mean_tok_s=sum(tps) / len(tps) if tps else None,
         aggregate_tok_s=sum(toks) / wall if toks else None,
         mean_ttft=sum(ttfts) / len(ttfts) if ttfts else None,
-        by_task={k: sum(1 for r in v if r["passed"]) / len(v)
-                 for k, v in sorted(by_task.items())},
-        by_difficulty={d: rate(lambda r, d=d: r["difficulty"] == d)
-                       for d in ("easy", "medium", "hard")},
+        by_task={k: sum(1 for r in v if r["passed"]) / len(v) for k, v in sorted(by_task.items())},
+        by_difficulty={
+            d: rate(lambda r, d=d: r["difficulty"] == d) for d in ("easy", "medium", "hard")
+        },
     )
 
 
@@ -313,8 +354,12 @@ def summarize(results, cfg, wall, n_tasks):
     common = _summarize_common(results, cfg, wall, n_tasks)
     n_pass = sum(1 for r in results if r["passed"])
     common["pass_at_1"] = n_pass / len(results) if results else 0.0
-    common["truncated"] = sum(1 for r in results if r.get("completion_tokens")
-                              and r["completion_tokens"] >= cfg.max_tokens - 2)
-    common["errored"] = sum(1 for r in results
-                            if str(r.get("error", "")).startswith("generation failed"))
+    common["truncated"] = sum(
+        1
+        for r in results
+        if r.get("completion_tokens") and r["completion_tokens"] >= cfg.max_tokens - 2
+    )
+    common["errored"] = sum(
+        1 for r in results if str(r.get("error", "")).startswith("generation failed")
+    )
     return common

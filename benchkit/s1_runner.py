@@ -12,6 +12,7 @@ The summary is the shared `runner.summarize`, so accuracy arrives as the
 familiar solve_rate/pass_at_1 with its Wilson interval, and speed as the
 per-question tokens, tok/s, TTFT and wall-clock the report already renders.
 """
+
 import concurrent.futures as cf
 import re
 import time
@@ -49,8 +50,7 @@ def _accepted(question):
     for i, o in enumerate(question.get("options") or []):
         if _norm(o) == answer and i < 26:
             letter = chr(ord("a") + i)
-            ok.update((letter, f"{letter}) {answer}", f"{letter}. {answer}",
-                       f"{letter} {answer}"))
+            ok.update((letter, f"{letter}) {answer}", f"{letter}. {answer}", f"{letter} {answer}"))
     return ok
 
 
@@ -62,17 +62,14 @@ def _score(question, text):
 
 def _render(task, question):
     """The user prompt for one typed question over the task's state."""
-    lines = ["State:", task["state"].strip(), "",
-             f"Question: {question['question'].strip()}"]
+    lines = ["State:", task["state"].strip(), "", f"Question: {question['question'].strip()}"]
     options = question.get("options") or []
     if options:
         lines.append("Options:")
         lines.extend(f"{chr(ord('A') + i)}) {o}" for i, o in enumerate(options))
-        lines.append("Answer with the option letter or its exact text, "
-                     "and nothing else.")
+        lines.append("Answer with the option letter or its exact text, and nothing else.")
     else:
-        lines.append("Answer as briefly as possible — a few words at most, "
-                     "and nothing else.")
+        lines.append("Answer as briefly as possible — a few words at most, and nothing else.")
     return "\n".join(lines)
 
 
@@ -81,9 +78,9 @@ def _items(tasks):
     items = []
     for t in tasks:
         for i, q in enumerate(t["questions"]):
-            items.append(dict(q, id=f"{t['id']}/q{i+1}",
-                              difficulty=t["difficulty"],
-                              prompt=_render(t, q)))
+            items.append(
+                dict(q, id=f"{t['id']}/q{i + 1}", difficulty=t["difficulty"], prompt=_render(t, q))
+            )
     return items
 
 
@@ -104,16 +101,23 @@ def run(tasks, cfg, on_result=None, keep_code=False):
         try:
             gen = runner.generate(client, cfg, q, i, system=SYSTEM)
         except Exception as e:  # noqa: BLE001 — a dead backend must not kill the suite
-            r = dict(task=q["id"], difficulty=q["difficulty"], sample=i,
-                     passed=False, error=f"generation failed: {e}", tok_s=None,
-                     ttft=None, elapsed=None, completion_tokens=None)
+            r = dict(
+                task=q["id"],
+                difficulty=q["difficulty"],
+                sample=i,
+                passed=False,
+                error=f"generation failed: {e}",
+                tok_s=None,
+                ttft=None,
+                elapsed=None,
+                completion_tokens=None,
+            )
             if on_result:
                 on_result(r)
             return r
         text = gen.pop("text")
         ok, given = _score(q, text)
-        gen.update(passed=ok, given=given,
-                   error="" if ok else f"expected {q['answer']!r}")
+        gen.update(passed=ok, given=given, error="" if ok else f"expected {q['answer']!r}")
         if keep_code:
             gen["response"] = text
         if on_result:
@@ -156,6 +160,7 @@ def scenario_metrics(results, tasks):
 
     def share(d):
         return sum(d.values()) / len(d) if d else None
+
     return {"scenario_accuracy": share(scenario), "group_accuracy": share(group)}
 
 
@@ -194,16 +199,18 @@ def _lint(task):
         options = q.get("options")
         if options is None:
             continue  # open short-answer question
-        if (not isinstance(options, list) or not options
-                or not all(isinstance(o, str) and o.strip() for o in options)):
+        if (
+            not isinstance(options, list)
+            or not options
+            or not all(isinstance(o, str) and o.strip() for o in options)
+        ):
             problems.append(f"{at}: options must be a non-empty list of strings")
             continue
         normed = [_norm(o) for o in options]
         if len(set(normed)) != len(normed):
             problems.append(f"{at}: duplicate options after normalisation")
         if _norm(q.get("answer") or "") not in set(normed):
-            problems.append(f"{at}: answer {q.get('answer')!r} is not one "
-                            "of the options")
+            problems.append(f"{at}: answer {q.get('answer')!r} is not one of the options")
     return problems
 
 
