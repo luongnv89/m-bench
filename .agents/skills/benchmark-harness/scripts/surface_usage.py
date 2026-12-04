@@ -22,6 +22,7 @@ appended.
     surface_usage.py --live <live>.json --isolated <iso>.json
     surface_usage.py --live <live>.json --context /tmp/bench-harness/context.md
 """
+
 import argparse
 import json
 import os
@@ -36,9 +37,18 @@ import sys
 try:
     from benchkit import stats as _stats
 except ImportError:
-    sys.path.insert(0, os.path.abspath(
-        os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                     os.pardir, os.pardir, os.pardir, os.pardir)))
+    sys.path.insert(
+        0,
+        os.path.abspath(
+            os.path.join(
+                os.path.dirname(os.path.abspath(__file__)),
+                os.pardir,
+                os.pardir,
+                os.pardir,
+                os.pardir,
+            )
+        ),
+    )
     try:
         from benchkit import stats as _stats
     except ImportError:
@@ -50,24 +60,74 @@ except ImportError:
 #: are reported as `unattributed`, which is honest about not knowing.
 BUILTIN = {
     "claude-code": {
-        "Bash", "Read", "Edit", "Write", "Glob", "Grep", "MultiEdit",
-        "NotebookEdit", "TodoWrite", "Task", "WebSearch", "WebFetch",
-        "BashOutput", "KillShell", "ExitPlanMode", "AskUserQuestion",
+        "Bash",
+        "Read",
+        "Edit",
+        "Write",
+        "Glob",
+        "Grep",
+        "MultiEdit",
+        "NotebookEdit",
+        "TodoWrite",
+        "Task",
+        "WebSearch",
+        "WebFetch",
+        "BashOutput",
+        "KillShell",
+        "ExitPlanMode",
+        "AskUserQuestion",
     },
     "pi": {
-        "read", "write", "edit", "bash", "glob", "grep", "ls", "list",
-        "todo", "todowrite", "task", "webfetch", "websearch", "patch",
+        "read",
+        "write",
+        "edit",
+        "bash",
+        "glob",
+        "grep",
+        "ls",
+        "list",
+        "todo",
+        "todowrite",
+        "task",
+        "webfetch",
+        "websearch",
+        "patch",
     },
     "opencode": {
-        "read", "write", "edit", "bash", "glob", "grep", "list", "patch",
-        "todowrite", "todoread", "webfetch", "task",
+        "read",
+        "write",
+        "edit",
+        "bash",
+        "glob",
+        "grep",
+        "list",
+        "patch",
+        "todowrite",
+        "todoread",
+        "webfetch",
+        "task",
     },
     "devin": {
-        "read", "write", "edit", "exec", "grep", "find_file_by_name",
-        "notebook_edit", "notebook_read", "todo_write", "web_search",
-        "webfetch", "get_output", "kill_shell", "write_to_process",
-        "ask_user_question", "browser_preview", "close_browser_preview",
-        "read_subagent", "request_scope", "run_subagent",
+        "read",
+        "write",
+        "edit",
+        "exec",
+        "grep",
+        "find_file_by_name",
+        "notebook_edit",
+        "notebook_read",
+        "todo_write",
+        "web_search",
+        "webfetch",
+        "get_output",
+        "kill_shell",
+        "write_to_process",
+        "ask_user_question",
+        "browser_preview",
+        "close_browser_preview",
+        "read_subagent",
+        "request_scope",
+        "run_subagent",
     },
 }
 
@@ -77,8 +137,7 @@ _MCP = re.compile(r"^mcp__(?P<server>[^_]+(?:_[^_]+)*?)__(?P<tool>.+)$")
 
 #: Devin routes MCP through generic mcp_* dispatch tools; the server name lives
 #: in the call's arguments, which benchkit does not persist — counted, not named.
-_DEVIN_MCP = {"mcp_call_tool", "mcp_list_servers", "mcp_list_tools",
-              "mcp_read_resource"}
+_DEVIN_MCP = {"mcp_call_tool", "mcp_list_servers", "mcp_list_tools", "mcp_read_resource"}
 
 #: Tool names that mean "a skill was invoked". The skill's own name lives in
 #: the tool-call input, which benchkit does not persist (claudecode.py records
@@ -154,8 +213,7 @@ def installed(context_path):
     except OSError:
         return out
     for field in ("skills", "mcp", "extensions", "plugins"):
-        m = re.search(rf"^\|\s*{field}\s*\|\s*(.+?)\s*\|\s*$", text,
-                      re.MULTILINE | re.IGNORECASE)
+        m = re.search(rf"^\|\s*{field}\s*\|\s*(.+?)\s*\|\s*$", text, re.MULTILINE | re.IGNORECASE)
         if m:
             out[field] = m.group(1)
     return out
@@ -183,6 +241,7 @@ _METRICS = (
     ("wall_seconds", "wall (s)", lambda v: _num(v, 0), False, 0),
 )
 
+
 def generations(s):
     """Generations behind a summary's solve rate, mirroring benchkit/report.py."""
     if s.get("generations"):
@@ -202,12 +261,18 @@ def render_usage(doc, harness, builtin_seen, context):
         lines += ["No tool calls recorded in this run — nothing to attribute.", ""]
         return lines
 
-    lines += [f"_{total} tool calls, classified. "
-              + ("Built-ins identified from the isolated arm."
-                 if builtin_seen is not None
-                 else "Built-ins identified from the static table for "
-                      f"`{harness or 'unknown harness'}`; unrecognised names are "
-                      "reported as unattributed, not as skills.") + "_", ""]
+    lines += [
+        f"_{total} tool calls, classified. "
+        + (
+            "Built-ins identified from the isolated arm."
+            if builtin_seen is not None
+            else "Built-ins identified from the static table for "
+            f"`{harness or 'unknown harness'}`; unrecognised names are "
+            "reported as unattributed, not as skills."
+        )
+        + "_",
+        "",
+    ]
     lines += ["| Kind | What | Calls |", "|---|---|---|"]
     order = (BUILTIN_KIND, SKILL_KIND, MCP_KIND, SURFACE_KIND, UNKNOWN_KIND)
     for kind in order:
@@ -215,8 +280,9 @@ def render_usage(doc, harness, builtin_seen, context):
             lines.append(f"| {kind} | `{detail}` | {n} |")
     lines.append("")
 
-    surface_calls = sum(sum(kinds.get(k, {}).values())
-                        for k in (SKILL_KIND, MCP_KIND, SURFACE_KIND))
+    surface_calls = sum(
+        sum(kinds.get(k, {}).values()) for k in (SKILL_KIND, MCP_KIND, SURFACE_KIND)
+    )
     if context:
         lines += ["Installed vs called:", ""]
         for field, value in context.items():
@@ -227,30 +293,38 @@ def render_usage(doc, harness, builtin_seen, context):
             "**The surface was idle.** Every call in this run was a built-in: no skill, "
             "MCP server or plugin was invoked. Whatever this run scored, the surface did "
             "not earn it — and anything it adds to the system prompt was paid for on "
-            "every task for nothing.", "",
+            "every task for nothing.",
+            "",
         ]
     else:
-        lines += [f"**{surface_calls} of {total} calls came from the surface.** By task:",
-                  ""]
+        lines += [f"**{surface_calls} of {total} calls came from the surface.** By task:", ""]
         for task, names in sorted(per_task.items()):
             detail = ", ".join(f"`{n}` x{c}" for n, c in sorted(names.items()))
             lines.append(f"- `{task}` — {detail}")
         lines.append("")
     if kinds.get(SKILL_KIND):
-        lines += ["Skill invocations are counted but not named: benchkit records the tool "
-                  "name only, and the skill's identity lives in the tool-call input it "
-                  "discards. See `references/surface-ab.md`.", ""]
+        lines += [
+            "Skill invocations are counted but not named: benchkit records the tool "
+            "name only, and the skill's identity lives in the tool-call input it "
+            "discards. See `references/surface-ab.md`.",
+            "",
+        ]
     return lines
 
 
 def render_ab(live, iso):
     """The 'what did the surface buy' section, live arm against isolated arm."""
     ls, is_ = live.get("summary") or {}, iso.get("summary") or {}
-    lines = ["## Surface A/B — live vs isolated", "",
-             "Same model, same suite, same samples. The live arm runs your daily "
-             "surface; the isolated arm strips skills, MCP servers, plugins and "
-             "settings.", "",
-             "| Metric | live | isolated | delta |", "|---|---|---|---|"]
+    lines = [
+        "## Surface A/B — live vs isolated",
+        "",
+        "Same model, same suite, same samples. The live arm runs your daily "
+        "surface; the isolated arm strips skills, MCP servers, plugins and "
+        "settings.",
+        "",
+        "| Metric | live | isolated | delta |",
+        "|---|---|---|---|",
+    ]
     for key, label, fmt, higher_better, places in _METRICS:
         lv, iv = ls.get(key), is_.get(key)
         if lv is None and iv is None:
@@ -265,40 +339,52 @@ def render_ab(live, iso):
     lines.append("")
 
     lv, iv = ls.get("pass_at_1"), is_.get("pass_at_1")
-    samples = max((ls.get("config") or {}).get("samples") or 1,
-                  (is_.get("config") or {}).get("samples") or 1)
+    samples = max(
+        (ls.get("config") or {}).get("samples") or 1, (is_.get("config") or {}).get("samples") or 1
+    )
     if lv is not None and iv is not None:
         gap = abs(lv - iv) * 100
         # Always ask for strictly more than was just run: recommending the
         # sample count the user already used reads as "do nothing".
         nxt = max(4, samples * 2)
         n_l, n_i = generations(ls), generations(is_)
-        ci = (_stats.newcombe(lv, n_l, iv, n_i)
-              if _stats is not None else None)
+        ci = _stats.newcombe(lv, n_l, iv, n_i) if _stats is not None else None
         if ci is None:
-            lines += ["**No verdict.** A confidence interval cannot be computed — "
-                      "either `benchkit.stats` is unimportable or a run does not "
-                      "record how many generations it ran — so this difference "
-                      "cannot be told from noise. Re-run both arms at "
-                      f"`--samples {nxt}` and report the counts.", ""]
+            lines += [
+                "**No verdict.** A confidence interval cannot be computed — "
+                "either `benchkit.stats` is unimportable or a run does not "
+                "record how many generations it ran — so this difference "
+                "cannot be told from noise. Re-run both arms at "
+                f"`--samples {nxt}` and report the counts.",
+                "",
+            ]
         elif ci[0] <= 0 <= ci[1]:
-            lines += [f"**Not a result.** The solve rates differ by {gap:.1f} points, "
-                      f"and the 95% Newcombe interval of that difference is "
-                      f"[{ci[0] * 100:+.1f}, {ci[1] * 100:+.1f}] — it includes zero, "
-                      "so the gap is noise. Re-run both arms at "
-                      f"`--samples {nxt}` before concluding the surface helps "
-                      "or hurts.", ""]
+            lines += [
+                f"**Not a result.** The solve rates differ by {gap:.1f} points, "
+                f"and the 95% Newcombe interval of that difference is "
+                f"[{ci[0] * 100:+.1f}, {ci[1] * 100:+.1f}] — it includes zero, "
+                "so the gap is noise. Re-run both arms at "
+                f"`--samples {nxt}` before concluding the surface helps "
+                "or hurts.",
+                "",
+            ]
         else:
             better = "live" if lv > iv else "isolated"
-            lines += [f"The **{better}** arm solves {gap:.1f} points more, and the "
-                      f"95% Newcombe interval of the difference is "
-                      f"[{ci[0] * 100:+.1f}, {ci[1] * 100:+.1f}] — it excludes zero, "
-                      "so the gap is real. Read it together with the surface usage "
-                      "above: a gap with an idle surface is not caused by the "
-                      "surface.", ""]
-    lines += ["Caveat: on claude-code the isolated arm also pins the built-in tool set "
-              "(no Task/WebSearch/WebFetch), so its arm differs by more than the surface "
-              "alone. `references/surface-ab.md` lists what each harness strips.", ""]
+            lines += [
+                f"The **{better}** arm solves {gap:.1f} points more, and the "
+                f"95% Newcombe interval of the difference is "
+                f"[{ci[0] * 100:+.1f}, {ci[1] * 100:+.1f}] — it excludes zero, "
+                "so the gap is real. Read it together with the surface usage "
+                "above: a gap with an idle surface is not caused by the "
+                "surface.",
+                "",
+            ]
+    lines += [
+        "Caveat: on claude-code the isolated arm also pins the built-in tool set "
+        "(no Task/WebSearch/WebFetch), so its arm differs by more than the surface "
+        "alone. `references/surface-ab.md` lists what each harness strips.",
+        "",
+    ]
     return lines
 
 
@@ -306,12 +392,17 @@ def main(argv=None):
     ap = argparse.ArgumentParser(
         prog="surface_usage.py",
         description="Attribute a harness run's tool calls to skills, MCP and plugins, "
-                    "and diff a live arm against an isolated one.")
+        "and diff a live arm against an isolated one.",
+    )
     ap.add_argument("--live", required=True, help="result JSON of the live arm")
     ap.add_argument("--isolated", help="result JSON of the isolated arm (enables the A/B)")
     ap.add_argument("--context", help="collect_context.sh markdown, for installed counts")
-    ap.add_argument("--json", action="store_true", dest="as_json",
-                    help="emit the attribution as JSON instead of markdown")
+    ap.add_argument(
+        "--json",
+        action="store_true",
+        dest="as_json",
+        help="emit the attribution as JSON instead of markdown",
+    )
     args = ap.parse_args(argv)
 
     for path in (args.live, args.isolated):
@@ -330,14 +421,21 @@ def main(argv=None):
 
     if args.as_json:
         kinds, per_task = tally(live, harness, builtin_seen)
-        json.dump(dict(harness=harness, kinds=kinds, per_task=per_task,
-                       builtin_from_isolated_arm=builtin_seen is not None),
-                  sys.stdout, indent=2, sort_keys=True)
+        json.dump(
+            dict(
+                harness=harness,
+                kinds=kinds,
+                per_task=per_task,
+                builtin_from_isolated_arm=builtin_seen is not None,
+            ),
+            sys.stdout,
+            indent=2,
+            sort_keys=True,
+        )
         print()
         return 0
 
-    out = render_usage(live, harness, builtin_seen, installed(args.context)
-                       if args.context else {})
+    out = render_usage(live, harness, builtin_seen, installed(args.context) if args.context else {})
     if iso is not None:
         out += render_ab(live, iso)
     print("\n".join(out).rstrip())

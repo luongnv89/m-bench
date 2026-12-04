@@ -5,6 +5,7 @@ parser that loops forever or an attribution rule that calls a plugin a built-in.
 Same reasoning as tests/test_launcher_scripts.py: anything an agent runs
 unattended is worth a regression test.
 """
+
 import importlib.util
 import json
 import os
@@ -33,16 +34,14 @@ surface = _load("surface_usage", os.path.join(SCRIPTS, "surface_usage.py"))
 
 
 def _run(argv, **kw):
-    return subprocess.run(argv, cwd=SCRIPTS, capture_output=True, text=True,
-                          timeout=TIMEOUT, **kw)
+    return subprocess.run(argv, cwd=SCRIPTS, capture_output=True, text=True, timeout=TIMEOUT, **kw)
 
 
 def _result_doc(harness, traces, summary=None):
     """A result JSON shaped like the ones `bench` writes."""
     s = dict(harness=dict(harness=harness), config=dict(samples=1))
     s.update(summary or {})
-    return dict(summary=s,
-                results=[dict(task=f"t{i}", trace=t) for i, t in enumerate(traces)])
+    return dict(summary=s, results=[dict(task=f"t{i}", trace=t) for i, t in enumerate(traces)])
 
 
 class FlagValueGuards(unittest.TestCase):
@@ -99,8 +98,9 @@ class ProviderSplit(unittest.TestCase):
 
 class Classification(unittest.TestCase):
     def test_mcp_server_recovered_from_the_tool_name(self):
-        self.assertEqual(surface.classify("mcp__vercel__deploy", "claude-code"),
-                         (surface.MCP_KIND, "vercel"))
+        self.assertEqual(
+            surface.classify("mcp__vercel__deploy", "claude-code"), (surface.MCP_KIND, "vercel")
+        )
 
     def test_mcp_server_name_may_contain_underscores(self):
         kind, server = surface.classify("mcp__claude_ai_Gmail__send", "claude-code")
@@ -162,19 +162,17 @@ class Rendering(unittest.TestCase):
         self.assertIn("not named", out)
 
     def test_ab_flags_a_gap_inside_the_newcombe_interval_as_not_a_result(self):
-        live = _result_doc("pi", [[]], dict(pass_at_1=0.70, generations=16,
-                                            config=dict(samples=2)))
-        iso = _result_doc("pi", [[]], dict(pass_at_1=0.68, generations=16,
-                                           config=dict(samples=2)))
+        live = _result_doc("pi", [[]], dict(pass_at_1=0.70, generations=16, config=dict(samples=2)))
+        iso = _result_doc("pi", [[]], dict(pass_at_1=0.68, generations=16, config=dict(samples=2)))
         out = "\n".join(surface.render_ab(live, iso))
         self.assertIn("Not a result", out)
         self.assertIn("Newcombe", out)
 
     def test_ab_calls_a_gap_outside_the_newcombe_interval_real(self):
-        live = _result_doc("pi", [[]], dict(pass_at_1=0.90, generations=100,
-                                            config=dict(samples=4)))
-        iso = _result_doc("pi", [[]], dict(pass_at_1=0.50, generations=100,
-                                           config=dict(samples=4)))
+        live = _result_doc(
+            "pi", [[]], dict(pass_at_1=0.90, generations=100, config=dict(samples=4))
+        )
+        iso = _result_doc("pi", [[]], dict(pass_at_1=0.50, generations=100, config=dict(samples=4)))
         out = "\n".join(surface.render_ab(live, iso))
         self.assertNotIn("Not a result", out)
         self.assertIn("excludes zero", out)
@@ -183,10 +181,16 @@ class Rendering(unittest.TestCase):
     def test_ab_verdict_reads_solve_rate_not_agent_score(self):
         # a huge agent-score gap with identical solve rates is still a tie:
         # efficiency counts calls differently per harness (issue #100)
-        live = _result_doc("pi", [[]], dict(pass_at_1=0.75, agent_score=0.90,
-                                            generations=100, config=dict(samples=4)))
-        iso = _result_doc("pi", [[]], dict(pass_at_1=0.75, agent_score=0.40,
-                                           generations=100, config=dict(samples=4)))
+        live = _result_doc(
+            "pi",
+            [[]],
+            dict(pass_at_1=0.75, agent_score=0.90, generations=100, config=dict(samples=4)),
+        )
+        iso = _result_doc(
+            "pi",
+            [[]],
+            dict(pass_at_1=0.75, agent_score=0.40, generations=100, config=dict(samples=4)),
+        )
         out = "\n".join(surface.render_ab(live, iso))
         self.assertIn("Not a result", out)
 
@@ -198,10 +202,8 @@ class Rendering(unittest.TestCase):
         self.assertNotIn("Not a result.", out)
 
     def test_ab_never_recommends_the_sample_count_just_used(self):
-        live = _result_doc("pi", [[]], dict(pass_at_1=0.70, generations=32,
-                                            config=dict(samples=4)))
-        iso = _result_doc("pi", [[]], dict(pass_at_1=0.69, generations=32,
-                                           config=dict(samples=4)))
+        live = _result_doc("pi", [[]], dict(pass_at_1=0.70, generations=32, config=dict(samples=4)))
+        iso = _result_doc("pi", [[]], dict(pass_at_1=0.69, generations=32, config=dict(samples=4)))
         out = "\n".join(surface.render_ab(live, iso))
         self.assertIn("--samples 8", out)
 
@@ -215,17 +217,28 @@ class Cli(unittest.TestCase):
         return f.name
 
     def test_missing_result_file_is_a_usage_error_not_a_traceback(self):
-        p = subprocess.run(["python3", os.path.join(SCRIPTS, "surface_usage.py"),
-                            "--live", "/definitely/not/here.json"],
-                           capture_output=True, text=True, timeout=TIMEOUT)
+        p = subprocess.run(
+            [
+                "python3",
+                os.path.join(SCRIPTS, "surface_usage.py"),
+                "--live",
+                "/definitely/not/here.json",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=TIMEOUT,
+        )
         self.assertEqual(p.returncode, 2)
         self.assertNotIn("Traceback", p.stderr)
 
     def test_json_mode_emits_parsable_attribution(self):
         path = self._write(_result_doc("claude-code", [["Read", "mcp__vercel__x"]]))
-        p = subprocess.run(["python3", os.path.join(SCRIPTS, "surface_usage.py"),
-                            "--live", path, "--json"],
-                           capture_output=True, text=True, timeout=TIMEOUT)
+        p = subprocess.run(
+            ["python3", os.path.join(SCRIPTS, "surface_usage.py"), "--live", path, "--json"],
+            capture_output=True,
+            text=True,
+            timeout=TIMEOUT,
+        )
         self.assertEqual(p.returncode, 0, p.stderr)
         got = json.loads(p.stdout)
         self.assertEqual(got["harness"], "claude-code")
@@ -234,9 +247,20 @@ class Cli(unittest.TestCase):
     def test_isolated_arm_is_recorded_as_the_attribution_source(self):
         live = self._write(_result_doc("pi", [["read", "plug"]]))
         iso = self._write(_result_doc("pi", [["read"]]))
-        p = subprocess.run(["python3", os.path.join(SCRIPTS, "surface_usage.py"),
-                            "--live", live, "--isolated", iso, "--json"],
-                           capture_output=True, text=True, timeout=TIMEOUT)
+        p = subprocess.run(
+            [
+                "python3",
+                os.path.join(SCRIPTS, "surface_usage.py"),
+                "--live",
+                live,
+                "--isolated",
+                iso,
+                "--json",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=TIMEOUT,
+        )
         got = json.loads(p.stdout)
         self.assertTrue(got["builtin_from_isolated_arm"])
         self.assertEqual(got["kinds"][surface.SURFACE_KIND], {"plug": 1})
@@ -245,8 +269,10 @@ class Cli(unittest.TestCase):
 class ContextScrape(unittest.TestCase):
     def test_rows_are_scraped_and_a_missing_file_degrades(self):
         f = tempfile.NamedTemporaryFile("w", suffix=".md", delete=False)
-        f.write("| Field | Value |\n|---|---|\n| skills | 70 global, 1 project |\n"
-                "| mcp | none recorded |\n")
+        f.write(
+            "| Field | Value |\n|---|---|\n| skills | 70 global, 1 project |\n"
+            "| mcp | none recorded |\n"
+        )
         f.close()
         self.addCleanup(os.unlink, f.name)
         got = surface.installed(f.name)
