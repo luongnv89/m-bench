@@ -82,7 +82,7 @@ class TestExecuteSuite(unittest.TestCase):
         self.assertEqual(summary["kind"], "agentic")
 
     def test_every_agentic_suite_name_dispatches_the_same_way(self):
-        for name in ("agentic", "agentic-hard", "agentic-all"):
+        for name in ("agentic", "agentic-hard", "agentic-repo", "agentic-all"):
             with self.subTest(suite=name):
                 self.agentic.calls.clear()
                 cli._execute_suite(name, ["t"], "cfg")

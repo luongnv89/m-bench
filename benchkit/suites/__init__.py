@@ -10,6 +10,7 @@ its own options).
 """
 from ..agentic.tasks import TASKS as AGENTIC
 from ..agentic.tasks_hard import TASKS as AGENTIC_HARD
+from ..agentic.tasks_repo import TASKS as AGENTIC_REPO
 from .core16 import TASKS as CORE16
 from .hard12 import TASKS as HARD12
 from .system1 import TASKS as SYSTEM1
@@ -26,7 +27,8 @@ SUITES = {
     "system1-legacy": SYSTEM1_LEGACY,
     "agentic": AGENTIC,
     "agentic-hard": AGENTIC_HARD,
-    "agentic-all": AGENTIC + AGENTIC_HARD,
+    "agentic-repo": AGENTIC_REPO,
+    "agentic-all": AGENTIC + AGENTIC_HARD + AGENTIC_REPO,
 }
 
 # "codegen": one-shot, scored by hidden unit tests on the emitted code.
@@ -34,7 +36,8 @@ SUITES = {
 # "s1":      one-shot decision questions over a state, scored by exact match.
 KINDS = {"core16": "codegen", "hard12": "codegen", "all": "codegen",
          "system1": "s1", "system1-v3": "s1", "system1-v2": "s1", "system1-legacy": "s1",
-         "agentic": "agentic", "agentic-hard": "agentic", "agentic-all": "agentic"}
+         "agentic": "agentic", "agentic-hard": "agentic",
+         "agentic-repo": "agentic", "agentic-all": "agentic"}
 
 DESCRIPTIONS = {
     "core16": "16 general coding tasks — algorithms, data structures, parsing, Python idiom",
@@ -52,7 +55,8 @@ DESCRIPTIONS = {
                       "retained for reproducing historical results",
     "agentic": "8 multi-turn tool-calling tasks — read/edit/run files to reach a goal state",
     "agentic-hard": "8 ranking tasks — hidden tests, decoys, cascades, restraint, perf budgets",
-    "agentic-all": "agentic + agentic-hard, 16 tasks",
+    "agentic-repo": "3 repository-scale tasks — tens of files, aiohttp dependency, cascading defects",
+    "agentic-all": "agentic + agentic-hard + agentic-repo, 19 tasks",
 }
 
 

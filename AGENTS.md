@@ -44,7 +44,7 @@ Do not proceed until `/models` returns the model you intend to test.
 ```bash
 pip install -e .
 ./bench validate                  # must print 28/28
-./bench validate --suite agentic-all   # must print 16/16
+./bench validate --suite agentic-all   # must print 19/19
 ./bench validate --suite system1        # must print 200/200 (data lint, v3)
 ./bench validate --suite system1-v2     # must print 200/200 (v2 reference)
 ./bench validate --suite system1-legacy # must print 23/23 (historical v1)
@@ -101,7 +101,7 @@ This rewrites `MODEL_ID`, restarts the service, waits for health, runs both mode
 model, restores the original, and writes the report. **It takes the endpoint down for
 minutes per swap — confirm with a human first if anyone else uses it.**
 
-`--suite` accepts the agentic suites too (`agentic`, `agentic-hard`, `agentic-all`);
+`--suite` accepts the agentic suites too (`agentic`, `agentic-hard`, `agentic-repo`, `agentic-all`);
 compare then runs the tool-calling loop and reports solve rate, efficiency, calls vs par and turns,
 with `--max-turns` bounding each task exactly as in `./bench run`.
 

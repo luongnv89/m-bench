@@ -65,7 +65,7 @@ Useful flags:
 
 | Flag | Default | Notes |
 |---|---|---|
-| `--suite` | `all` | `core16`, `hard12`, `all`, `system1`, `system1-v2`, `system1-legacy`, `agentic`, `agentic-hard`, `agentic-all` — see `./bench suites -v` |
+| `--suite` | `all` | `core16`, `hard12`, `all`, `system1`, `system1-v2`, `system1-legacy`, `agentic`, `agentic-hard`, `agentic-repo`, `agentic-all` — see `./bench suites -v` |
 | `--thinking` | off | Enables the model's reasoning block via `chat_template_kwargs` |
 | `--max-tokens` | 6000 | Raise to ~16000 with `--thinking`, or reasoning eats the budget |
 | `--samples` | 2 | Generations per task (`bench harness run` / `bench setup run`: 3). 2 is cheap; 5+ before trusting small gaps |
@@ -187,6 +187,29 @@ token usage, the cost is recorded as null and the report says *not reported*.
 
 If a model scores 100 on solve *and* near 100 on efficiency, this suite has stopped
 measuring too. Write the next one.
+
+## Repository scale with `agentic-repo`
+
+`agentic-repo` is the tier added when the small-file agentic suites saturated. Each task
+materialises a small service repository rather than a handful of independent modules:
+
+- tens of files across application code, services, integrations, utilities, docs,
+  fixtures and tests;
+- a declared third-party dependency (`aiohttp`) that the application genuinely uses;
+- architecture/runbook clues that must be reconciled with runtime behaviour;
+- cascading defects — the first reproduction is only the first layer, and fixing it
+  exposes the next failure;
+- scoring against hidden end-to-end assertions while the shipped repository tests are
+  restored/verified, so editing tests is not a solution.
+
+```bash
+./bench validate --suite agentic-repo    # 3/3 oracles solve their task
+./bench run --suite agentic-repo --samples 2 --max-turns 35 --label "my-model repo"
+```
+
+Use a higher `--max-turns` than for the small suites: repository navigation legitimately
+costs extra reads and test runs. Treat a turn-limit hit as a real agentic failure only
+after checking that the budget was not too small for the tier.
 
 ## The agentic suite
 

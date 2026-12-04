@@ -18,10 +18,11 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from benchkit import sandbox
 from benchkit.agentic import tasks as easy
 from benchkit.agentic import tasks_hard as hard
+from benchkit.agentic import tasks_repo as repo
 from benchkit.agentic.env import Workspace
 from benchkit.harness.stream import stream_events
 
-TASKS = {t["id"]: t for t in easy.TASKS + hard.TASKS}
+TASKS = {t["id"]: t for t in easy.TASKS + hard.TASKS + repo.TASKS}
 
 
 def _solved_ws(task_id):
@@ -149,7 +150,8 @@ class TestSandboxConfiguration(unittest.TestCase):
         paths = sandbox.protected_paths()
         pkg = os.path.realpath(os.path.dirname(sandbox.__file__))
         tasks_hard_file = os.path.realpath(hard.__file__)
-        for target in (pkg, tasks_hard_file, sandbox.scoring_root()):
+        tasks_repo_file = os.path.realpath(repo.__file__)
+        for target in (pkg, tasks_hard_file, tasks_repo_file, sandbox.scoring_root()):
             self.assertTrue(any(target == p or target.startswith(p + os.sep)
                                 for p in paths), f"{target} not protected")
 
@@ -281,7 +283,8 @@ class TestHiddenTestsUnreadable(unittest.TestCase):
     """An agent inside a task workspace cannot read hidden tests (#84)."""
 
     def setUp(self):
-        self.targets = [os.path.realpath(hard.__file__), sandbox.scoring_root()]
+        self.targets = [os.path.realpath(hard.__file__), os.path.realpath(repo.__file__),
+                        sandbox.scoring_root()]
         root = sandbox._repo_root()
         if root:
             self.targets += [os.path.join(root, "results"), os.path.join(root, ".git")]
