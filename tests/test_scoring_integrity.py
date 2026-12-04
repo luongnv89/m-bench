@@ -200,13 +200,51 @@ class TestSandboxConfiguration(unittest.TestCase):
             self.assertFalse(d["hidden_tests_protected"])
 
     def test_landlock_mechanism_is_reported_when_available(self):
-        with (
-            mock.patch.object(sandbox.sys, "platform", "linux"),
-            mock.patch.object(sandbox, "_landlock_abi_version", return_value=1),
-            mock.patch.dict(os.environ, {"BENCH_SANDBOX": ""}),
-        ):
-            self.assertEqual(sandbox.mechanism(), "landlock")
-            self.assertTrue(sandbox.describe()["hidden_tests_protected"])
+        with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as data:
+            with (
+                mock.patch.object(sandbox.sys, "platform", "linux"),
+                mock.patch.object(sandbox, "_landlock_abi_version", return_value=1),
+                mock.patch.dict(
+                    os.environ,
+                    {
+                        "BENCH_SANDBOX": "",
+                        "HOME": home,
+                        "XDG_DATA_HOME": data,
+                        "XDG_STATE_HOME": data,
+                        "PI_CODING_AGENT_DIR": "",
+                    },
+                ),
+            ):
+                self.assertEqual(sandbox.mechanism(), "landlock")
+                self.assertTrue(sandbox.describe()["hidden_tests_protected"])
+
+    def test_existing_opencode_state_disables_protected_reporting(self):
+        # opencode stores session content in opencode.db, but the running CLI
+        # also reads that database. It cannot be write-only like Claude's
+        # projects tree, so its existence must make the result honest instead.
+        with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as data:
+            store = os.path.join(data, "opencode")
+            os.makedirs(store)
+            open(os.path.join(store, "opencode.db"), "wb").close()
+            env = {
+                "BENCH_SANDBOX": "",
+                "HOME": home,
+                "XDG_DATA_HOME": data,
+                "XDG_STATE_HOME": os.path.join(data, "state"),
+                "PI_CODING_AGENT_DIR": "",
+            }
+            with (
+                mock.patch.object(sandbox.sys, "platform", "linux"),
+                mock.patch.object(sandbox, "_landlock_abi_version", return_value=1),
+                mock.patch.dict(os.environ, env),
+            ):
+                self.assertIn(
+                    os.path.realpath(os.path.join(store, "opencode.db")),
+                    sandbox.unprotected_transcript_paths(),
+                )
+                d = sandbox.describe()
+                self.assertFalse(d["hidden_tests_protected"])
+                self.assertIn("opencode", d["unprotected_session_stores"])
 
     def test_expand_tree_punches_holes_without_granting_them(self):
         with tempfile.TemporaryDirectory() as t:

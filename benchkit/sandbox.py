@@ -21,7 +21,9 @@ Python virtualenvs inside the checkout stay readable, so an agent whose
 ``python3`` resolves to the repo's ``.venv`` can still run code. Claude Code's
 ``projects`` transcript directory stays writable but is not readable: Claude can
 still record a session, while the agent cannot use old transcripts as a side
-channel for hidden-test text.
+channel for hidden-test text. Other supported harnesses mingle session content
+with operational state in stores that cannot be write-only without breaking the
+harness; when those stores exist, `describe()` declines to claim protection.
 
 Mechanisms: ``sandbox-exec`` on macOS and Landlock on Linux. Where neither is
 available the command runs unwrapped and `describe()` reports ``"none"`` so the
@@ -208,6 +210,86 @@ def transcript_paths():
         projects = os.path.join(base, "projects")
         if os.path.isdir(projects):
             out.append(os.path.realpath(projects))
+    return sorted(set(out))
+
+
+def unprotected_transcript_paths():
+    """Existing harness session stores that this sandbox cannot make write-only.
+
+    Claude keeps transcripts in their own ``projects`` tree, which
+    ``transcript_paths()`` can punch out as write-only. The other supported
+    harnesses are not separable that way: opencode and Devin keep session
+    content in the same databases/state trees their CLI reads while running,
+    and pi's session tree is read by the harness when a session is continued.
+    Making those stores write-only would break the harness being measured, so
+    their existence means the sandbox must not claim hidden-test protection.
+    The check is deliberately conservative: these paths may be clean, but if
+    they exist benchkit cannot prove that an earlier unsandboxed run did not
+    record hidden-test text there.
+    """
+    home = os.path.realpath(os.path.expanduser("~"))
+    xdg_data = os.environ.get("XDG_DATA_HOME", "").strip()
+    data_homes = {
+        os.path.realpath(os.path.expanduser(xdg_data))
+        if xdg_data
+        else os.path.realpath(os.path.expanduser("~/.local/share"))
+    }
+    # These harnesses use platform data directories on macOS on some installs.
+    # Checking an absent path is cheap; missing one that exists would overstate
+    # protection.
+    data_homes.add(os.path.join(home, "Library", "Application Support"))
+
+    out = []
+    for data_home in data_homes:
+        opencode = os.path.join(data_home, "opencode")
+        for name in (
+            "opencode.db",
+            "opencode.db-shm",
+            "opencode.db-wal",
+            "log",
+            "repos",
+            "shell",
+            "snapshot",
+            "tool-output",
+        ):
+            p = os.path.join(opencode, name)
+            if os.path.exists(p):
+                out.append(os.path.realpath(p))
+
+        devin = os.path.join(data_home, "devin", "cli")
+        for name in (
+            "sessions.db",
+            "sessions.db-shm",
+            "sessions.db-wal",
+            "logs",
+            "summaries",
+            "transcripts",
+        ):
+            p = os.path.join(devin, name)
+            if os.path.exists(p):
+                out.append(os.path.realpath(p))
+
+    xdg_state = os.environ.get("XDG_STATE_HOME", "").strip()
+    state_homes = {
+        os.path.realpath(os.path.expanduser(xdg_state))
+        if xdg_state
+        else os.path.realpath(os.path.expanduser("~/.local/state"))
+    }
+    state_homes.add(os.path.join(home, "Library", "Application Support"))
+    for state_home in state_homes:
+        for name in ("prompt-history.jsonl", "session.json"):
+            p = os.path.join(state_home, "opencode", name)
+            if os.path.exists(p):
+                out.append(os.path.realpath(p))
+
+    agent_dirs = {os.path.realpath(os.path.expanduser("~/.pi/agent"))}
+    configured = os.environ.get("PI_CODING_AGENT_DIR", "").strip()
+    if configured:
+        agent_dirs.add(os.path.realpath(os.path.expanduser(configured)))
+    for agent_dir in agent_dirs:
+        sessions = os.path.join(agent_dir, "sessions")
+        if os.path.isdir(sessions):
+            out.append(os.path.realpath(sessions))
     return sorted(set(out))
 
 
@@ -424,11 +506,26 @@ def describe():
     boundary unless they are worktrees of this checkout.
     """
     m = mechanism()
-    return {
+    unprotected = unprotected_transcript_paths() if m in ("sandbox-exec", "landlock") else []
+    out = {
         "mechanism": m,
-        "hidden_tests_protected": m in ("sandbox-exec", "landlock"),
+        "hidden_tests_protected": m in ("sandbox-exec", "landlock") and not unprotected,
         "scope": "local filesystem",
     }
+    if unprotected:
+        # Names only, not paths: result files are often shared, and the home
+        # directory itself is not benchmark data.
+        out["unprotected_session_stores"] = sorted(
+            {
+                "opencode"
+                if f"{os.sep}opencode{os.sep}" in p + os.sep or os.path.basename(p).startswith("opencode.db")
+                else "devin"
+                if f"{os.sep}devin{os.sep}" in p + os.sep
+                else "pi"
+                for p in unprotected
+            }
+        )
+    return out
 
 
 _warned = False
@@ -438,17 +535,19 @@ def warn_if_unprotected(stream=None):
     """Say once, loudly, when agents can read the hidden tests."""
     global _warned
     m = mechanism()
-    if m in ("sandbox-exec", "landlock") or _warned:
+    unprotected = unprotected_transcript_paths() if m in ("sandbox-exec", "landlock") else []
+    if (m in ("sandbox-exec", "landlock") and not unprotected) or _warned:
         return
     _warned = True
-    why = (
-        "BENCH_SANDBOX=0"
-        if m == "disabled"
-        else "no sandbox mechanism is available on this platform"
-    )
+    if m == "disabled":
+        why = "BENCH_SANDBOX=0"
+    elif m in ("sandbox-exec", "landlock"):
+        why = "existing harness session stores may contain hidden-test transcripts"
+    else:
+        why = "no sandbox mechanism is available on this platform"
     print(
-        f"warning: agent subprocesses are not sandboxed ({why}); they can read "
-        "the hidden tests of agentic-hard tasks, so those scores are not "
-        "tamper-proof.",
+        f"warning: hidden-test protection is incomplete ({why}); agent "
+        "subprocesses can read the hidden tests of agentic-hard tasks, so those "
+        "scores are not tamper-proof.",
         file=stream or sys.stderr,
     )

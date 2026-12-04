@@ -264,7 +264,10 @@ row is a guess, not a known-good config.
   or Landlock on Linux with no read or write access to the benchkit package, this checkout
   (`results/`, `.git`) or the scoring directory, so hidden tests stay hidden (issues #84,
   #96). Claude Code transcript roots that already exist are write-only inside the agent,
-  so old transcripts cannot serve as a hidden-test side channel. The protection covers
+  so old transcripts cannot serve as a hidden-test side channel. opencode, pi and Devin
+  mingle session content with CLI state that their own processes must read; when those
+  session stores exist, `sandbox.hidden_tests_protected` is reported false rather than
+  claiming protection the sandbox cannot prove. The protection covers
   the local filesystem only: network stays open, so a public copy of the repo is still
   fetchable, and other clones on the same disk are not covered. `BENCH_SANDBOX=0` turns
   the sandbox off explicitly (recorded), and harness summaries record
