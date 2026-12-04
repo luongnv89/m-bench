@@ -689,9 +689,14 @@ def _endpoint_port(base_url):
 
 
 def _local_endpoint(base_url):
-    """Whether an OpenAI base URL is expected to have a visible local process."""
+    """Whether an OpenAI base URL is expected to have a visible local process.
+
+    An absent or harness-indirect endpoint is *unknown*, not local: guessing
+    there would attribute a hosted harness model to whatever engine happens to
+    be running on this machine.
+    """
     if not base_url or base_url == "(harness)":
-        return True  # no contrary evidence; used by direct/offline collectors
+        return False
     try:
         host = (urlparse(base_url).hostname or "").lower()
     except ValueError:
@@ -707,6 +712,12 @@ def _select_engine_process(base_url, model_id=None):
     procs = _engine_processes()
     if not procs:
         return None, "no vLLM, llama.cpp, ollama or LM Studio process is visible"
+    if not base_url or base_url == "(harness)":
+        return (
+            None,
+            "the endpoint is indirect or was not recorded, so local serving-engine "
+            "processes are not evidence",
+        )
     if not _local_endpoint(base_url):
         return None, "the endpoint is remote, so local serving-engine processes are not evidence"
     port = _endpoint_port(base_url)
@@ -778,21 +789,42 @@ def _endpoint_version(base_url):
         return None, "the endpoint is indirect or was not recorded"
     root = base_url.rstrip("/")
     roots = [root.removesuffix("/v1"), root]
+    best = None
     for base in roots:
         for path in ("/version", "/props"):
             data = _http_json(base + path)
-            if isinstance(data, dict):
-                version = (
-                    data.get("version")
-                    or data.get("build")
-                    or data.get("commit")
-                    or (data.get("version_info") or {}).get("version")
+            if not isinstance(data, dict):
+                continue
+            build_info = data.get("build_info")
+            commit = data.get("commit") or data.get("git_commit")
+            if not commit and isinstance(build_info, str):
+                # llama.cpp exposes build_info such as "b1-72a780e" on /props.
+                m = re.search(
+                    r"(?:^|[^0-9a-f])(?:b\d+-)?([0-9a-f]{7,40})(?:$|[^0-9a-f])",
+                    build_info,
+                    re.IGNORECASE,
                 )
-                return {
-                    "url": base + path,
-                    "version": version,
-                    "commit": data.get("commit") or data.get("git_commit"),
-                }, None
+                commit = m.group(1) if m else None
+            version = (
+                data.get("version")
+                or data.get("build")
+                or (data.get("version_info") or {}).get("version")
+            )
+            meta = {"url": base + path, "version": version, "commit": commit}
+            for key in ("build_info", "model_alias", "model_path", "model_ftype"):
+                if data.get(key) is not None:
+                    meta[key] = data[key]
+            # An OpenAI-style JSON error is also a dict. Treat it as the miss it
+            # is and keep looking for real metadata instead of stopping early.
+            if version or commit:
+                return meta, None
+            if best is None and any(
+                data.get(key) is not None
+                for key in ("build_info", "model_alias", "model_path", "model_ftype")
+            ):
+                best = meta
+    if best is not None:
+        return best, None
     return None, "the endpoint exposes no supported /version or /props metadata"
 
 
@@ -1065,7 +1097,10 @@ def _collect_engine(cfg):
         if launcher_active:
             launcher_image_digest = launcher.get("image_digest")
     quant = _infer_quantization(
-        model or "", getattr(cfg, "serving_config", "") or "", " ".join(argv)
+        model or "",
+        getattr(cfg, "serving_config", "") or "",
+        " ".join(argv),
+        str((endpoint_meta or {}).get("model_ftype") or ""),
     )
     binary_sha256, binary_reason = _engine_binary_sha256(proc)
     proc_env = _process_env(proc["pid"]) if proc else None

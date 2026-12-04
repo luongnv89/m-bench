@@ -11,6 +11,7 @@ import os
 import tempfile
 import time
 import unittest
+from types import SimpleNamespace
 from pathlib import Path
 from unittest import mock
 
@@ -139,6 +140,48 @@ class TestParsers(unittest.TestCase):
             )
         self.assertIsNone(selected)
         self.assertIn("remote", reason)
+
+    def test_unknown_endpoint_does_not_claim_a_local_engine_process(self):
+        proc = {"name": "llama.cpp", "pid": 1, "argv": ["llama-server", "--port", "8080"]}
+        with mock.patch.object(sut, "_engine_processes", return_value=[proc]):
+            for base_url in (None, "(harness)"):
+                selected, reason = sut._select_engine_process(base_url, "hosted/model")
+                self.assertIsNone(selected)
+                self.assertIn("not evidence", reason)
+
+    def test_endpoint_json_error_does_not_hide_llama_props_metadata(self):
+        def fake_http_json(url, timeout=1):
+            if url.endswith("/version"):
+                return {"error": {"message": "File Not Found"}}
+            if url.endswith("/props"):
+                return {
+                    "build_info": "b1-72a780e",
+                    "model_alias": "served-model",
+                    "model_path": "/models/model.gguf",
+                    "model_ftype": "Q4_K - Medium",
+                }
+            return None
+
+        with mock.patch.object(sut, "_http_json", side_effect=fake_http_json):
+            meta, reason = sut._endpoint_version("http://localhost:8080/v1")
+        self.assertIsNone(reason)
+        self.assertTrue(meta["url"].endswith("/props"))
+        self.assertEqual(meta["commit"], "72a780e")
+        self.assertEqual(meta["model_alias"], "served-model")
+        self.assertIsNone(meta["version"])
+
+    def test_endpoint_model_type_informs_quantization_when_process_is_hidden(self):
+        endpoint_meta = {"version": None, "commit": "72a780e", "model_ftype": "Q4_K - Medium"}
+        cfg = SimpleNamespace(
+            base_url="http://localhost:8080/v1", model="served-model", serving_config=""
+        )
+        with (
+            mock.patch.object(sut, "_select_engine_process", return_value=(None, "hidden")),
+            mock.patch.object(sut, "_endpoint_version", return_value=(endpoint_meta, None)),
+        ):
+            engine = sut._collect_engine(cfg)
+        self.assertEqual(engine["quantization"], "Q4_K")
+        self.assertEqual(engine["image_digest_or_commit"], "72a780e")
 
     def test_unavailable_engine_sources_are_null_with_reasons(self):
         with (
