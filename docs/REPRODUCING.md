@@ -99,6 +99,33 @@ diff of the two best runs, your analysis, and the standing caveats.
 
 GitHub renders the mermaid charts inline, so the report is the shareable artefact.
 
+## System-under-test provenance
+
+Every result written at result schema version 2 or later carries two extra fields:
+
+- `sut`: a snapshot of the **system under test** collected when the run starts and again
+  when it ends — CPU topology, frequencies, governor, caches and NUMA; RAM, swap and
+  hugepages; GPU model, VRAM, driver, CUDA version, clocks and power limit; distro,
+  kernel, kernel command line, container runtime and Python; serving-engine name,
+  version, launch command, relevant environment, model id, quantisation and weights
+  identity; plus load, GPU utilisation, other GPU processes, temperature and throttle
+  state before, during and after the run. The harness entry records the m-bench version
+  and commit next to the existing `suite_hash`.
+- `sut_hash`: a deterministic hash of the stable hardware, OS and serving-engine fields
+  from both snapshots. Timestamps, process ids and measured background load are recorded
+  but deliberately excluded from the hash.
+
+Collection is best-effort because vLLM, llama.cpp, ollama, hosted APIs and different
+operating systems expose different evidence. A field whose source is unavailable is
+still present as `null`; its parent object's `_unavailable` map says why. It is never
+silently omitted. Secret-looking launch arguments and environment values are redacted.
+
+Reports include a **System under test** section. When compared runs have different
+`sut_hash` values, the report says whether hardware, OS or serving-engine fields differ
+and warns that the table compares systems rather than making a like-for-like model
+comparison. Result files written before schema version 2 do not have this block; they are
+shown as **not recorded**, and comparability with them cannot be checked retroactively.
+
 ## 6. On the DGX box: do all of it in one command
 
 ```bash

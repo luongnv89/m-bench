@@ -133,8 +133,9 @@ splices in your own written analysis; write that file first.
 
 Re-running a label writes `<label>.1.json`, `<label>.2.json` beside the first file.
 The report pools files that share a label **and** a `suite_hash` (and the same harness,
-thinking mode, model and serving config) into one row: pass@1 over every generation,
-samples per task summed, so the confidence interval covers the pooled sample count. *Raw data*
+thinking mode, model, serving config and system-under-test hash) into one row:
+pass@1 over every generation, samples per task summed, so the confidence interval covers
+the pooled sample count. *Raw data*
 lists the member files and each re-run's score. Files that predate `suite_hash` are
 never pooled; the caveats name any label they repeat. Grouping only reads the files.
 `--no-group` reports every file as its own run.

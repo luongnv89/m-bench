@@ -7,6 +7,7 @@ from dataclasses import asdict
 from .. import sandbox
 from ..agentic import loop as agentic_loop
 from ..fingerprint import stamp
+from ..sut import begin_collection
 from .base import PREFLIGHT_TIMEOUT, run_task
 
 
@@ -20,6 +21,8 @@ def run(harness, tasks, cfg, on_result=None, timeout=900, keep_dirs=False):
             f"harness {harness.name!r} failed its preflight probe: {detail}; no result file written"
         )
     sandbox.warn_if_unprotected()
+    harness_block = harness.describe()
+    sut_collection = begin_collection(cfg, harness_block=harness_block)
 
     def work(item):
         task, i = item
@@ -35,7 +38,7 @@ def run(harness, tasks, cfg, on_result=None, timeout=900, keep_dirs=False):
     wall = time.perf_counter() - t0
 
     summary = agentic_loop.summarize(results, cfg, wall, len(tasks))
-    summary["harness"] = harness.describe()
+    summary["harness"] = harness_block
     # A harness charges its own overhead — system prompt, tool schemas, context
     # resends — which is invisible in output tokens and dominates the bill.
     ins = [r.get("input_tokens") or 0 for r in results]
@@ -44,4 +47,4 @@ def run(harness, tasks, cfg, on_result=None, timeout=900, keep_dirs=False):
     reas = [r.get("reasoning_tokens") or 0 for r in results]
     summary["mean_reasoning_tokens"] = sum(reas) / len(reas) if reas else None
     summary["config"] = asdict(cfg)
-    return stamp(summary, tasks), results
+    return stamp(summary, tasks, sut_collection), results
