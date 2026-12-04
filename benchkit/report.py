@@ -5,10 +5,12 @@ cost, a per-task diff between the two most interesting runs, and the caveats
 that keep the numbers honest.
 """
 
+import copy
 import json
 import os
 
 from . import runner, stats
+from .sut import stable_sut_view
 
 BAR = "xychart-beta"
 
@@ -114,10 +116,10 @@ def _group_key(run):
 
     The label names the run and ``suite_hash`` (issue #88) proves both files
     scored the same tasks the same way. The setup fields are a guard on top: a
-    custom label reused for a different harness, thinking mode, model or
-    serving config is a collision, not a re-run, and pooling it would straddle
-    the ranking blocks. A file without ``suite_hash`` (``schema_version`` 0)
-    cannot prove it ran the same tasks, so it is never grouped.
+    custom label reused for a different harness, thinking mode, model,
+    serving config or system under test is a collision, not a re-run, and
+    pooling it would straddle the ranking blocks. A file without ``suite_hash``
+    (``schema_version`` 0) cannot prove it ran the same tasks, so it is never grouped.
     """
     s = run["summary"]
     h = s.get("suite_hash")
@@ -129,6 +131,7 @@ def _group_key(run):
     return (
         _label(run),
         h,
+        s.get("sut_hash"),
         s.get("kind"),
         st["harness"],
         st["thinking"],
@@ -251,7 +254,7 @@ def pool(group):
 
     pooled = {
         k: first[k]
-        for k in ("kind", "tasks", "suite_hash", "schema_version", "harness")
+        for k in ("kind", "tasks", "suite_hash", "schema_version", "harness", "sut", "sut_hash")
         if k in first
     }
     pooled["config"] = dict(first["config"], samples=sum(samples) or None)
@@ -1236,6 +1239,270 @@ def _disagreement_section(runs, S, labels, setups):
     return out
 
 
+def _md_cell(value):
+    """Escape a provenance string for one Markdown table cell."""
+    return " ".join(str(value).split()).replace("|", "\\|")
+
+
+def _fmt_bytes(n):
+    if not n:
+        return None
+    n = float(n)
+    for unit in ("B", "KiB", "MiB", "GiB", "TiB"):
+        if n < 1024 or unit == "TiB":
+            return f"{n:.0f} {unit}" if unit == "B" else f"{n:.1f} {unit}"
+        n /= 1024
+    return None
+
+
+def _both_sides(sut, extractor):
+    """Render a value captured twice as ``start`` or ``start → end``."""
+    start = extractor(sut.get("start") or {})
+    end = extractor(sut.get("end") or {})
+    if start == end:
+        return start
+    return f"{start} → {end}"
+
+
+def _host_text(snap):
+    host = snap.get("host") or {}
+    cpu = host.get("cpu") or {}
+    types = cpu.get("core_types") or []
+    if types:
+        cpu_text = " + ".join(
+            f"{t.get('physical_cores') or '?'}×{t.get('model') or 'unknown CPU'}" for t in types
+        )
+    else:
+        cpu_text = f"{cpu.get('logical_cpus') or '?'} logical CPUs"
+    freq = ((cpu.get("frequency_mhz") or {}).get("max"))
+    if freq:
+        cpu_text += f" @ max {_fmt(freq)} MHz"
+    mem = _fmt_bytes((host.get("memory") or {}).get("ram_bytes"))
+    if mem:
+        cpu_text += f", {mem} RAM"
+    gpus = host.get("gpus") or []
+    if gpus:
+        gpu_text = "; ".join(
+            " · ".join(
+                x
+                for x in (
+                    g.get("model"),
+                    _fmt_bytes(g.get("vram_bytes")),
+                    f"driver {g.get('driver_version')}" if g.get("driver_version") else None,
+                    f"CUDA {g.get('cuda_version')}" if g.get("cuda_version") else None,
+                )
+                if x
+            )
+            for g in gpus
+        )
+        return cpu_text + "; GPU " + gpu_text
+    return cpu_text + "; GPU not recorded"
+
+
+def _os_text(snap):
+    os_info = snap.get("os") or {}
+    distro = (os_info.get("distro") or {}).get("name") or os_info.get("system")
+    kernel = os_info.get("kernel")
+    python = ((os_info.get("python") or {}).get("version"))
+    bits = [x for x in (distro, f"kernel {kernel}" if kernel else None, f"Python {python}" if python else None) if x]
+    return ", ".join(bits) if bits else "not recorded"
+
+
+def _engine_text(snap):
+    eng = snap.get("serving_engine") or {}
+    name = eng.get("name") or "not recorded"
+    version = eng.get("version")
+    if version:
+        name += f" {version}"
+    quant = eng.get("quantization")
+    model = eng.get("served_model_id") or eng.get("model_id")
+    bits = [name]
+    if quant:
+        bits.append(quant)
+    commit = eng.get("image_digest_or_commit")
+    if commit:
+        bits.append(f"commit {str(commit)[:10]}")
+    if model:
+        bits.append(str(model))
+    return " · ".join(bits)
+
+
+def _harness_text(sut):
+    h = sut.get("harness") or {}
+    name = h.get("name") or "not recorded"
+    version = h.get("m_bench_version")
+    commit = (h.get("m_bench_commit") or "")[:10]
+    bits = [name]
+    if version:
+        bits.append(f"m-bench {version}")
+    if commit:
+        bits.append(f"@{commit}")
+    return " ".join(bits)
+
+
+def _replace_strings(value, replacements):
+    """Recursively replace model-identifying substrings in a JSON-like value."""
+    if isinstance(value, str):
+        for old, new in replacements:
+            value = value.replace(old, new)
+        return value
+    if isinstance(value, list):
+        return [_replace_strings(v, replacements) for v in value]
+    if isinstance(value, dict):
+        return {k: _replace_strings(v, replacements) for k, v in value.items()}
+    return value
+
+
+def _engine_build_view(engine):
+    """Engine build/configuration, excluding the model identity being tested.
+
+    A model comparison is supposed to change weights and model ids; those are
+    the independent variable, not evidence that the systems are incomparable.
+    They remain in ``sut`` and in ``sut_hash``.  This view is only for deciding
+    whether a hash difference means hardware, OS or engine-build drift.
+    """
+    if not isinstance(engine, dict):
+        return {}
+    eng = copy.deepcopy(engine)
+    replacements = []
+    weights = eng.get("weights") or {}
+    for key, placeholder in (
+        ("model_id", "<model-id>"),
+        ("served_model_id", "<served-model-id>"),
+    ):
+        value = eng.pop(key, None)
+        if value:
+            replacements.append((str(value), placeholder))
+    if weights.get("path"):
+        replacements.append((str(weights["path"]), "<weights-path>"))
+    eng.pop("weights", None)
+    eng.pop("quantization", None)
+    launch = eng.get("launch") or {}
+    if isinstance(launch, dict):
+        launcher = launch.get("launcher") or {}
+        if launcher.get("model_id"):
+            replacements.append((str(launcher["model_id"]), "<launcher-model-id>"))
+        # The launcher hash necessarily changes when MODEL_ID is swapped, so it
+        # conflates the independent variable with the engine recipe.  Process
+        # argv remains as the direct launch evidence.
+        launch.pop("launcher", None)
+    if replacements:
+        eng = _replace_strings(eng, sorted(set(replacements), key=lambda x: -len(x[0])))
+    return eng
+
+
+def _engine_model_view(engine):
+    """The served-model identity excluded from the engine-build comparison."""
+    if not isinstance(engine, dict):
+        return {}
+    eng = engine
+    launch = eng.get("launch") or {}
+    launcher = (launch.get("launcher") or {}) if isinstance(launch, dict) else {}
+    return {
+        "model_id": eng.get("model_id"),
+        "served_model_id": eng.get("served_model_id"),
+        "quantization": eng.get("quantization"),
+        "weights": eng.get("weights"),
+        "launcher_model_id": launcher.get("model_id"),
+    }
+
+
+def _sut_categories(sut):
+    """Stable host/build/os views used to explain a hash mismatch."""
+    try:
+        view = stable_sut_view(sut or {})
+    except Exception:  # noqa: BLE001 — malformed legacy data must not break reports
+        return {}
+    return {
+        "hardware": {"start": view.get("start", {}).get("host"), "end": view.get("end", {}).get("host")},
+        "operating system": {"start": view.get("start", {}).get("os"), "end": view.get("end", {}).get("os")},
+        "serving engine": {
+            "start": _engine_build_view(view.get("start", {}).get("serving_engine")),
+            "end": _engine_build_view(view.get("end", {}).get("serving_engine")),
+        },
+        "served model and weights": {
+            "start": _engine_model_view(view.get("start", {}).get("serving_engine")),
+            "end": _engine_model_view(view.get("end", {}).get("serving_engine")),
+        },
+    }
+
+
+def _system_under_test_section(runs, labels):
+    """Render per-run provenance and flag cross-machine comparisons."""
+    out = ["## System under test\n"]
+    out.append(
+        "| Run | SUT hash | Host and accelerator | OS / Python | Serving engine | Harness |\n"
+        "|---|---|---|---|---|---|"
+    )
+    recorded = []
+    for run, label in zip(runs, labels):
+        sut = run["summary"].get("sut")
+        digest = run["summary"].get("sut_hash")
+        if not isinstance(sut, dict):
+            out.append(
+                f"| {label} | not recorded | not recorded | not recorded | not recorded | not recorded |"
+            )
+            continue
+        recorded.append((label, sut, digest))
+        short_hash = f"`{(digest or '')[:12]}`" if digest else "not recorded"
+        cells = [
+            _md_cell(_both_sides(sut, _host_text)),
+            _md_cell(_both_sides(sut, _os_text)),
+            _md_cell(_both_sides(sut, _engine_text)),
+            _md_cell(_harness_text(sut)),
+        ]
+        out.append(f"| {label} | {short_hash} | " + " | ".join(cells) + " |")
+    out.append("")
+
+    if len(recorded) < len(runs):
+        missing = ", ".join(
+            label for run, label in zip(runs, labels) if not isinstance(run["summary"].get("sut"), dict)
+        )
+        out.append(
+            f"⚠ SUT provenance is **not recorded** for {missing}; those legacy rows cannot "
+            "be checked for hardware, OS or engine comparability.\n"
+        )
+    digests = {d for _, _, d in recorded if d}
+    if len(digests) > 1:
+        differing = []
+        keys = sorted({_cat for _, s, _ in recorded for _cat in _sut_categories(s)})
+        for key in keys:
+            vals = {
+                json.dumps(_sut_categories(s).get(key), sort_keys=True, default=str)
+                for _, s, _ in recorded
+            }
+            if len(vals) > 1:
+                differing.append(key)
+        system_diffs = [d for d in differing if d != "served model and weights"]
+        if system_diffs:
+            what = ", ".join(system_diffs)
+            out.append(
+                f"⚠ **SUT mismatch.** The compared runs have different `sut_hash` values "
+                f"and differ in {what}. Treat the ranking below as a comparison of systems, "
+                "not a like-for-like model comparison.\n"
+            )
+        elif "served model and weights" in differing:
+            out.append(
+                "The `sut_hash` values differ only in served-model or weights metadata; "
+                "recorded hardware, OS and serving-engine build fields match.\n"
+            )
+        else:
+            out.append(
+                "⚠ **SUT mismatch.** The compared runs have different `sut_hash` values, "
+                "but the recorded fields cannot explain whether hardware, OS or engine "
+                "builds differ. Treat the comparison with caution.\n"
+            )
+    elif len(recorded) >= 2:
+        out.append("All recorded runs share one `sut_hash`; hardware, OS and serving-engine identity match.\n")
+    out.append(
+        "<sub>The hash covers stable hardware, OS and serving-engine fields captured at "
+        "the start and end of each run. Background load, timestamps and process ids are "
+        "recorded but excluded; `not recorded` means the result predates schema version 2 "
+        "or the probe was unavailable.</sub>\n"
+    )
+    return out
+
+
 def _caveats_section(cfg0, samples, samples_same, agentic, s1=False):
     out = ["## Caveats\n"]
     ci = (
@@ -1386,6 +1653,7 @@ def build(
 
     setup_lines, samples, samples_same = _setup_section(S, short)
     out.extend(setup_lines)
+    out.extend(_system_under_test_section(runs, labels))
 
     all_agentic = all(s.get("kind") == "agentic" for s in S)
     out.extend(_headline_section(S, labels, all_agentic))

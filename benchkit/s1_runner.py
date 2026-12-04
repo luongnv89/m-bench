@@ -18,6 +18,7 @@ import time
 
 from . import runner
 from .fingerprint import stamp
+from .sut import begin_collection
 
 SYSTEM = (
     "You are a System One decision engine. Read the state, then answer the "
@@ -119,6 +120,7 @@ def run(tasks, cfg, on_result=None, keep_code=False):
             on_result(gen)
         return gen
 
+    sut_collection = begin_collection(cfg)
     work_items = [(q, i) for q in questions for i in range(cfg.samples)]
     t0 = time.perf_counter()
     with cf.ThreadPoolExecutor(max_workers=cfg.concurrency) as ex:
@@ -126,7 +128,7 @@ def run(tasks, cfg, on_result=None, keep_code=False):
     wall = time.perf_counter() - t0
     summary = summarize(results, cfg, wall, len(questions))
     summary.update(scenario_metrics(results, tasks))
-    return stamp(summary, tasks), results
+    return stamp(summary, tasks, sut_collection), results
 
 
 def scenario_metrics(results, tasks):

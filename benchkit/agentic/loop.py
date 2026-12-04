@@ -14,6 +14,7 @@ import time
 from .. import sandbox
 from ..fingerprint import stamp
 from ..runner import _summarize_common
+from ..sut import begin_collection
 from .env import Workspace, _no_tool_calls, call
 from .tools import SYSTEM, TOOLS
 
@@ -207,6 +208,7 @@ def run_task(client, cfg, task, sample, max_turns=MAX_TURNS):
 def run(tasks, cfg, on_result=None, max_turns=MAX_TURNS):
     from ..runner import _client
 
+    sut_collection = begin_collection(cfg)
     client = _client(cfg)
 
     def work(item):
@@ -221,7 +223,7 @@ def run(tasks, cfg, on_result=None, max_turns=MAX_TURNS):
     with cf.ThreadPoolExecutor(max_workers=cfg.concurrency) as ex:
         results = list(ex.map(work, items))
     wall = time.perf_counter() - t0
-    return stamp(summarize(results, cfg, wall, len(tasks)), tasks), results
+    return stamp(summarize(results, cfg, wall, len(tasks)), tasks, sut_collection), results
 
 
 def summarize(results, cfg, wall, n_tasks):

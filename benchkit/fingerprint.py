@@ -5,8 +5,11 @@ invalidates comparisons with older results. Every summary therefore carries:
 
 - ``schema_version`` — the layout of the result file. Bump it when a field
   changes meaning; readers treat a missing value as ``0`` (pre-versioning).
+  Version 2 adds the system-under-test block.
 - ``suite_hash`` — a sha256 over exactly the tasks that were run. Two result
   files with the same ``suite_hash`` scored the same tasks the same way.
+- ``sut`` and ``sut_hash`` — hardware, operating-system and serving-engine
+  provenance, captured at run start and end by :mod:`benchkit.sut`.
 
 The hash must be identical across processes, machines and Python versions
 (re-runs are grouped by it), so it never uses ``hash()``, ``repr()`` of objects
@@ -23,7 +26,7 @@ import hashlib
 import json
 import sys
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 _DATA_FIELDS = ("id", "difficulty", "prompt", "tests", "files",
                 "state", "questions", "answer")
@@ -62,10 +65,37 @@ def suite_hash(tasks):
     return hashlib.sha256(blob.encode("ascii")).hexdigest()
 
 
-def stamp(summary, tasks):
-    """Add ``schema_version`` and ``suite_hash`` to a summary in place; return it."""
+def stamp(summary, tasks, sut_collection=None):
+    """Add schema, suite and system-under-test provenance to a summary.
+
+    ``sut_collection`` is normally the object returned by
+    :func:`benchkit.sut.begin_collection` when the run started.  Direct callers
+    that have no run lifecycle get an immediate two-snapshot collection, so a
+    summary never silently omits the block because a producer forgot it.
+    """
+    from types import SimpleNamespace
+
+    from . import sut as sut_mod
+
+    sh = suite_hash(tasks)
     summary["schema_version"] = SCHEMA_VERSION
-    summary["suite_hash"] = suite_hash(tasks)
+    summary["suite_hash"] = sh
+
+    if isinstance(sut_collection, dict):
+        sut_block = dict(sut_collection)
+        digest = sut_collection.get("_sut_hash") or sut_mod.sut_hash(sut_block)
+    else:
+        if sut_collection is None:
+            cfg_dict = summary.get("config") if isinstance(summary.get("config"), dict) else {}
+            cfg = SimpleNamespace(**cfg_dict)
+            sut_collection = sut_mod.immediate_collection(
+                cfg,
+                harness_block=summary.get("harness") if isinstance(summary.get("harness"), dict) else None,
+            )
+        sut_block, digest = sut_collection.finish(sh)
+    sut_block.pop("_sut_hash", None)
+    summary["sut"] = sut_block
+    summary["sut_hash"] = digest
     return summary
 
 

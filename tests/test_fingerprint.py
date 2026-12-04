@@ -133,6 +133,10 @@ class TestEveryRunnerStamps(unittest.TestCase):
     def _check(self, summary, tasks):
         self.assertEqual(summary["schema_version"], fingerprint.SCHEMA_VERSION)
         self.assertEqual(summary["suite_hash"], fingerprint.suite_hash(tasks))
+        self.assertIsInstance(summary.get("sut"), dict)
+        self.assertEqual(len(summary.get("sut_hash") or ""), 64)
+        self.assertIn("start", summary["sut"])
+        self.assertIn("end", summary["sut"])
 
     def test_one_shot_runner(self):
         tasks = SUITES["core16"][:2]

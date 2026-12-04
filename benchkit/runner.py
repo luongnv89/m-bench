@@ -15,6 +15,7 @@ from dataclasses import asdict, dataclass, field
 
 from .fingerprint import stamp
 from .stats import rate_interval
+from .sut import begin_collection
 
 SYSTEM = (
     "You are an expert Python programmer. Answer with a single self-contained "
@@ -163,6 +164,7 @@ def generate(client, cfg, task, idx, system=SYSTEM):
 
 def run(tasks, cfg, on_result=None, keep_code=False):
     """Run every task `cfg.samples` times. Returns (summary, results)."""
+    sut_collection = begin_collection(cfg)
     client = _client(cfg)
 
     def work(item):
@@ -191,7 +193,7 @@ def run(tasks, cfg, on_result=None, keep_code=False):
     with cf.ThreadPoolExecutor(max_workers=cfg.concurrency) as ex:
         results = list(ex.map(work, items))
     wall = time.perf_counter() - t0
-    return stamp(summarize(results, cfg, wall, len(tasks)), tasks), results
+    return stamp(summarize(results, cfg, wall, len(tasks)), tasks, sut_collection), results
 
 
 def _mean(vals):
