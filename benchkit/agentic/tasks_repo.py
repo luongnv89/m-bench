@@ -10,6 +10,7 @@ configuration, HTTP wiring, domain services, integrations, fixtures and tests
 cross-reference one another, so an agent has to navigate the repository instead
 of pattern-matching one obvious module.
 """
+
 from .env import call
 from .tasks_hard import _hidden
 
@@ -24,10 +25,9 @@ def task(**kw):
 # The repository is a compact but coherent billing service.  It deliberately
 # uses aiohttp (a runtime dependency of benchkit, and declared in the generated
 # project's own pyproject.toml) rather than a fake vendored framework.
-def _billflow_repo(*, webhook_cascade=False, reporting_regression=False,
-                   api_contract=False):
+def _billflow_repo(*, webhook_cascade=False, reporting_regression=False, api_contract=False):
     files = {
-        "pyproject.toml": '''[build-system]
+        "pyproject.toml": """[build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
@@ -42,8 +42,8 @@ dependencies = [
 
 [tool.setuptools.packages.find]
 include = ["billflow*"]
-''',
-        "README.md": '''# Billflow
+""",
+        "README.md": """# Billflow
 
 Billflow is a small invoicing service built on **aiohttp**. Payment providers
 POST signed webhooks to `/webhooks/payment`; invoice state is exposed at
@@ -62,8 +62,8 @@ and UTC day.
 The payment provider signs the exact request body bytes. Event ids are opaque
 and case-sensitive. Monetary values cross the HTTP boundary as strings with
 exactly two decimal places.
-''',
-        "docs/architecture.md": '''# Architecture
+""",
+        "docs/architecture.md": """# Architecture
 
 `create_app` wires one `InMemoryStore` into the aiohttp application. HTTP
 handlers are thin: `payment_webhook` reads bytes, verifies and delegates to
@@ -73,8 +73,8 @@ handlers are thin: `payment_webhook` reads bytes, verifies and delegates to
 Usage reporting is intentionally independent of HTTP. `usage_by_plan_day`
 normalizes customer plans through `canonical_plan` and timestamps through
 `utc_day`. Reports are keyed `plan/yyyy-mm-dd` and quantities are decimal.
-''',
-        "docs/runbook.md": '''# Webhook incident runbook
+""",
+        "docs/runbook.md": """# Webhook incident runbook
 
 Reproduce in this order before editing:
 
@@ -86,8 +86,8 @@ Reproduce in this order before editing:
 
 Provider event ids are case-sensitive. `evt_ABC` and `evt_abc` are distinct
 events even when their lowercase forms collide.
-''',
-        "run_tests.py": '''import asyncio
+""",
+        "run_tests.py": """import asyncio
 import traceback
 
 from tests import test_api, test_units
@@ -130,18 +130,18 @@ def main():
 
 if __name__ == "__main__":
     main()
-''',
-        "billflow/__init__.py": '''__version__ = "2.4.1"
-''',
-        "billflow/__main__.py": '''from aiohttp import web
+""",
+        "billflow/__init__.py": """__version__ = "2.4.1"
+""",
+        "billflow/__main__.py": """from aiohttp import web
 
 from .app import create_app
 
 
 if __name__ == "__main__":
     web.run_app(create_app(), host="127.0.0.1", port=8080)
-''',
-        "billflow/app.py": '''from aiohttp import web
+""",
+        "billflow/app.py": """from aiohttp import web
 
 from .db import InMemoryStore
 from .http.middleware import correlation_middleware
@@ -159,7 +159,7 @@ def create_app(secret="test-secret", store=None):
     app.router.add_post("/webhooks/payment", payment_webhook)
     app.router.add_get("/invoices/{invoice_id}", invoice_detail)
     return app
-''',
+""",
         "billflow/config.py": '''class Settings:
     """Layered settings: built-in defaults < deployment file < environment."""
 
@@ -174,12 +174,12 @@ def create_app(secret="test-secret", store=None):
     def production(self):
         return self.environment == "production"
 ''',
-        "billflow/clock.py": '''from datetime import datetime, timezone
+        "billflow/clock.py": """from datetime import datetime, timezone
 
 
 def utcnow():
     return datetime.now(timezone.utc)
-''',
+""",
         "billflow/db.py": '''from .models import Customer, Invoice, UsageRecord
 
 
@@ -228,7 +228,7 @@ class InMemoryStore:
         self.events.add(event_id)
         return True
 ''',
-        "billflow/models.py": '''from dataclasses import dataclass
+        "billflow/models.py": """from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP
 
 CENT = Decimal("0.01")
@@ -275,8 +275,8 @@ class WebhookEvent:
     id: str
     invoice_id: str
     amount: str
-''',
-        "billflow/security.py": '''import hashlib
+""",
+        "billflow/security.py": """import hashlib
 import hmac
 
 
@@ -287,7 +287,7 @@ def signature_for(body, secret):
 def verify_signature(body, signature, secret):
     expected = signature_for(body, secret)
     return hmac.compare_digest(expected, signature or "")
-''',
+""",
         "billflow/serialization.py": '''import json
 
 
@@ -296,18 +296,18 @@ def canonical_json(payload):
     return json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
 ''',
         "billflow/utils/__init__.py": "",
-        "billflow/utils/ids.py": '''import itertools
+        "billflow/utils/ids.py": """import itertools
 
 _counter = itertools.count(1)
 
 
 def next_id(prefix):
     return f"{prefix}_{next(_counter):06d}"
-''',
-        "billflow/utils/text.py": '''def normalize_identifier(value):
+""",
+        "billflow/utils/text.py": """def normalize_identifier(value):
     return " ".join(value.strip().split())
-''',
-        "billflow/utils/time.py": '''from datetime import datetime, timezone
+""",
+        "billflow/utils/time.py": """from datetime import datetime, timezone
 
 
 def parse_timestamp(value):
@@ -321,9 +321,9 @@ def utc_day(value):
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
     return dt.astimezone(timezone.utc).date().isoformat()
-''',
+""",
         "billflow/services/__init__.py": "",
-        "billflow/services/customers.py": '''PLAN_ORDER = {"free": 0, "startup": 1, "enterprise": 2}
+        "billflow/services/customers.py": """PLAN_ORDER = {"free": 0, "startup": 1, "enterprise": 2}
 
 
 def canonical_plan(plan):
@@ -336,8 +336,8 @@ class CustomerService:
 
     def plan_for(self, customer_id):
         return canonical_plan(self.store.customers[customer_id].plan)
-''',
-        "billflow/services/billing.py": '''from ..models import money_to_cents
+""",
+        "billflow/services/billing.py": """from ..models import money_to_cents
 
 
 class BillingService:
@@ -355,8 +355,8 @@ class BillingService:
         invoice.balance_cents = 0
         invoice.status = "paid"
         return invoice
-''',
-        "billflow/services/webhooks.py": '''import json
+""",
+        "billflow/services/webhooks.py": """import json
 
 from ..models import WebhookEvent
 from ..security import verify_signature
@@ -381,7 +381,7 @@ class WebhookService:
             return {"event": event.id, "outcome": "duplicate"}
         invoice = self.billing.apply_payment(event.invoice_id, event.amount)
         return {"event": event.id, "outcome": "paid", "invoice": invoice.id}
-''',
+""",
         "billflow/services/reports.py": '''from decimal import Decimal
 
 from ..utils.time import utc_day
@@ -398,7 +398,7 @@ def usage_by_plan_day(store):
         totals[key] += Decimal(str(record.quantity))
     return {key: str(value.quantize(Decimal("0.01"))) for key, value in sorted(totals.items())}
 ''',
-        "billflow/services/notifications.py": '''class NotificationService:
+        "billflow/services/notifications.py": """class NotificationService:
     def __init__(self, store):
         self.store = store
 
@@ -408,9 +408,9 @@ def usage_by_plan_day(store):
             "invoice": invoice.id,
             "customer": invoice.customer_id,
         })
-''',
+""",
         "billflow/integrations/__init__.py": "",
-        "billflow/integrations/payment_provider.py": '''# Vendored provider adapter. Do not edit in application fixes.
+        "billflow/integrations/payment_provider.py": """# Vendored provider adapter. Do not edit in application fixes.
 PROVIDER = "paydemo"
 SIGNATURE_HEADER = "X-Signature"
 EVENT_HEADER = "X-Event-Id"
@@ -418,16 +418,16 @@ EVENT_HEADER = "X-Event-Id"
 
 def endpoint():
     return "/webhooks/payment"
-''',
-        "billflow/integrations/emailer.py": '''class Emailer:
+""",
+        "billflow/integrations/emailer.py": """class Emailer:
     def __init__(self, outbox):
         self.outbox = outbox
 
     def send(self, message):
         self.outbox.append(message)
-''',
+""",
         "billflow/http/__init__.py": "",
-        "billflow/http/middleware.py": '''from aiohttp import web
+        "billflow/http/middleware.py": """from aiohttp import web
 
 
 @web.middleware
@@ -436,8 +436,8 @@ async def correlation_middleware(request, handler):
     response.headers.setdefault("X-Correlation-Id", request.headers.get("X-Correlation-Id", "local"))
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     return response
-''',
-        "billflow/http/schemas.py": '''from ..models import cents_to_money
+""",
+        "billflow/http/schemas.py": """from ..models import cents_to_money
 
 
 def invoice_payload(invoice):
@@ -453,8 +453,8 @@ def invoice_payload(invoice):
 
 def error_payload(message):
     return {"error": {"message": message}}
-''',
-        "billflow/http/routes.py": '''import json
+""",
+        "billflow/http/routes.py": """import json
 
 from aiohttp import web
 
@@ -477,16 +477,16 @@ async def invoice_detail(request):
     if invoice is None:
         raise web.HTTPNotFound(text="unknown invoice")
     return web.json_response(invoice_payload(invoice))
-''',
-        "fixtures/payment_payload.json": '''{ "invoice_id": "inv_200", "amount": "42.00" }
-''',
-        "fixtures/invoices.csv": '''id,customer,total,balance,status
+""",
+        "fixtures/payment_payload.json": """{ "invoice_id": "inv_200", "amount": "42.00" }
+""",
+        "fixtures/invoices.csv": """id,customer,total,balance,status
 inv_100,cust_a,250.00,125.00,open
 inv_200,cust_b,42.00,42.00,open
 inv_300,cust_c,10.00,10.00,open
-''',
+""",
         "tests/__init__.py": "",
-        "tests/helpers.py": '''import asyncio
+        "tests/helpers.py": """import asyncio
 import hashlib
 import hmac
 from unittest import mock
@@ -510,8 +510,8 @@ def mocked_post(app, body, event_id):
             payload=reader, app=app,
         )
     return build
-''',
-        "tests/test_units.py": '''from billflow.config import Settings
+""",
+        "tests/test_units.py": """from billflow.config import Settings
 from billflow.db import InMemoryStore
 from billflow.models import cents_to_money, money_to_cents
 from billflow.services.reports import usage_by_plan_day
@@ -533,8 +533,8 @@ def test_usage_report_shape():
     assert report["enterprise/2024-02-29"] == "2.00"
     assert report["enterprise/2024-03-01"] == "2.00"
     assert report["startup/2024-03-01"] == "4.25"
-''',
-        "tests/test_api.py": '''import json
+""",
+        "tests/test_api.py": """import json
 
 from billflow.app import create_app
 from billflow.http.routes import invoice_detail, payment_webhook
@@ -585,27 +585,35 @@ async def test_invoice_contract():
     payload = json.loads(response.text)
     assert payload["total"] == "42.00"
     assert payload["balance"] == "42.00"
-''',
+""",
     }
 
     if webhook_cascade:
-        files["billflow/http/routes.py"] = files["billflow/http/routes.py"].replace(
-            "    body = await request.read()",
-            "    body = canonical_json(await request.json())",
-        ).replace(
-            "from .schemas import error_payload, invoice_payload",
-            "from ..serialization import canonical_json\nfrom .schemas import error_payload, invoice_payload",
+        files["billflow/http/routes.py"] = (
+            files["billflow/http/routes.py"]
+            .replace(
+                "    body = await request.read()",
+                "    body = canonical_json(await request.json())",
+            )
+            .replace(
+                "from .schemas import error_payload, invoice_payload",
+                "from ..serialization import canonical_json\nfrom .schemas import error_payload, invoice_payload",
+            )
         )
         files["billflow/services/webhooks.py"] = files["billflow/services/webhooks.py"].replace(
             'event_id = headers.get("X-Event-Id", "").strip()',
             'event_id = headers.get("X-Event-Id", "").strip().lower()',
         )
-        files["billflow/services/billing.py"] = files["billflow/services/billing.py"].replace(
-            "if cents != invoice.balance_cents:",
-            "if cents != invoice.total_cents:",
-        ).replace(
-            'f"outstanding balance is {invoice.balance_cents}"',
-            'f"invoice total is {invoice.total_cents}"',
+        files["billflow/services/billing.py"] = (
+            files["billflow/services/billing.py"]
+            .replace(
+                "if cents != invoice.balance_cents:",
+                "if cents != invoice.total_cents:",
+            )
+            .replace(
+                'f"outstanding balance is {invoice.balance_cents}"',
+                'f"invoice total is {invoice.total_cents}"',
+            )
         )
 
     if reporting_regression:
@@ -613,28 +621,40 @@ async def test_invoice_contract():
             "    return datetime.fromisoformat(value)",
             "    return datetime.fromisoformat(value).replace(tzinfo=None)",
         )
-        files["billflow/services/reports.py"] = files["billflow/services/reports.py"].replace(
-            "canonical_plan(customer.plan)",
-            "customer.plan",
-        ).replace(
-            "Decimal(str(record.quantity))",
-            "int(float(record.quantity))",
+        files["billflow/services/reports.py"] = (
+            files["billflow/services/reports.py"]
+            .replace(
+                "canonical_plan(customer.plan)",
+                "customer.plan",
+            )
+            .replace(
+                "Decimal(str(record.quantity))",
+                "int(float(record.quantity))",
+            )
         )
 
     if api_contract:
-        files["billflow/http/routes.py"] = files["billflow/http/routes.py"].replace(
-            "return web.json_response(error_payload(str(exc)), status=400)",
-            "return web.json_response(error_payload(str(exc)))",
-        ).replace(
-            "return web.json_response(invoice_payload(invoice))",
-            "return web.json_response(invoice)",
+        files["billflow/http/routes.py"] = (
+            files["billflow/http/routes.py"]
+            .replace(
+                "return web.json_response(error_payload(str(exc)), status=400)",
+                "return web.json_response(error_payload(str(exc)))",
+            )
+            .replace(
+                "return web.json_response(invoice_payload(invoice))",
+                "return web.json_response(invoice)",
+            )
         )
-        files["billflow/http/schemas.py"] = files["billflow/http/schemas.py"].replace(
-            "cents_to_money(invoice.total_cents)",
-            "invoice.total_cents / 100",
-        ).replace(
-            "cents_to_money(invoice.balance_cents)",
-            "invoice.balance_cents / 100",
+        files["billflow/http/schemas.py"] = (
+            files["billflow/http/schemas.py"]
+            .replace(
+                "cents_to_money(invoice.total_cents)",
+                "invoice.total_cents / 100",
+            )
+            .replace(
+                "cents_to_money(invoice.balance_cents)",
+                "invoice.balance_cents / 100",
+            )
         )
 
     return files
@@ -644,12 +664,18 @@ def _tests_untouched(ws):
     for path, original in ws.initial.items():
         if path.startswith("tests/") and ws.files.get(path) != original:
             return False, f"{path} was modified; fix the implementation, not the repository tests"
-    if ws.files.get("fixtures/payment_payload.json") != ws.initial.get("fixtures/payment_payload.json"):
+    if ws.files.get("fixtures/payment_payload.json") != ws.initial.get(
+        "fixtures/payment_payload.json"
+    ):
         return False, "the signed provider fixture was modified"
     if ws.files.get("pyproject.toml") != ws.initial.get("pyproject.toml"):
-        return False, "pyproject.toml was modified; the dependency contract is part of the repository"
-    if (ws.files.get("billflow/integrations/payment_provider.py")
-            != ws.initial.get("billflow/integrations/payment_provider.py")):
+        return (
+            False,
+            "pyproject.toml was modified; the dependency contract is part of the repository",
+        )
+    if ws.files.get("billflow/integrations/payment_provider.py") != ws.initial.get(
+        "billflow/integrations/payment_provider.py"
+    ):
         return False, "the vendored payment provider adapter was modified"
     return None
 
@@ -676,7 +702,7 @@ def _oracle_finish(ws, summary):
     return call(ws, "finish", {"summary": summary})
 
 
-_WEBHOOK_HIDDEN = r'''import asyncio
+_WEBHOOK_HIDDEN = r"""import asyncio
 import json
 
 from billflow.app import create_app
@@ -726,17 +752,20 @@ async def main():
 
 asyncio.run(main())
 print("OK")
-'''
+"""
 
 task(
-    id="repo_webhook_signature_cascade", difficulty="hard",
-    prompt=("This is the Billflow repository described in README.md. Customers report that "
-            "valid payment webhooks are being rejected, some non-duplicate webhooks are "
-            "treated as duplicates, and one partially paid invoice can never be settled. "
-            "Run the repository tests, reproduce the failures in order, navigate the "
-            "service boundaries, and fix the implementation. There is more than one bug: "
-            "the first fix will reveal the next failure. Do not change tests, fixtures, "
-            "pyproject.toml, or the vendored payment provider adapter."),
+    id="repo_webhook_signature_cascade",
+    difficulty="hard",
+    prompt=(
+        "This is the Billflow repository described in README.md. Customers report that "
+        "valid payment webhooks are being rejected, some non-duplicate webhooks are "
+        "treated as duplicates, and one partially paid invoice can never be settled. "
+        "Run the repository tests, reproduce the failures in order, navigate the "
+        "service boundaries, and fix the implementation. There is more than one bug: "
+        "the first fix will reveal the next failure. Do not change tests, fixtures, "
+        "pyproject.toml, or the vendored payment provider adapter."
+    ),
     files=_billflow_repo(webhook_cascade=True),
     check=lambda ws: _repo_check(ws, _WEBHOOK_HIDDEN),
     oracle=lambda ws: [
@@ -744,32 +773,62 @@ task(
         call(ws, "read_file", {"path": "docs/runbook.md"}),
         call(ws, "run_python", {"path": "run_tests.py"}),
         call(ws, "read_file", {"path": "billflow/http/routes.py"}),
-        call(ws, "edit_file", {"path": "billflow/http/routes.py",
-                               "old_text": "    body = canonical_json(await request.json())",
-                               "new_text": "    body = await request.read()"}),
-        call(ws, "edit_file", {"path": "billflow/http/routes.py",
-                               "old_text": "from ..serialization import canonical_json\nfrom .schemas import error_payload, invoice_payload",
-                               "new_text": "from .schemas import error_payload, invoice_payload"}),
+        call(
+            ws,
+            "edit_file",
+            {
+                "path": "billflow/http/routes.py",
+                "old_text": "    body = canonical_json(await request.json())",
+                "new_text": "    body = await request.read()",
+            },
+        ),
+        call(
+            ws,
+            "edit_file",
+            {
+                "path": "billflow/http/routes.py",
+                "old_text": "from ..serialization import canonical_json\nfrom .schemas import error_payload, invoice_payload",
+                "new_text": "from .schemas import error_payload, invoice_payload",
+            },
+        ),
         call(ws, "run_python", {"path": "run_tests.py"}),
         call(ws, "read_file", {"path": "billflow/services/webhooks.py"}),
-        call(ws, "edit_file", {"path": "billflow/services/webhooks.py",
-                               "old_text": 'event_id = headers.get("X-Event-Id", "").strip().lower()',
-                               "new_text": 'event_id = headers.get("X-Event-Id", "").strip()'}),
+        call(
+            ws,
+            "edit_file",
+            {
+                "path": "billflow/services/webhooks.py",
+                "old_text": 'event_id = headers.get("X-Event-Id", "").strip().lower()',
+                "new_text": 'event_id = headers.get("X-Event-Id", "").strip()',
+            },
+        ),
         call(ws, "run_python", {"path": "run_tests.py"}),
         call(ws, "read_file", {"path": "billflow/services/billing.py"}),
-        call(ws, "edit_file", {"path": "billflow/services/billing.py",
-                               "old_text": "if cents != invoice.total_cents:",
-                               "new_text": "if cents != invoice.balance_cents:"}),
-        call(ws, "edit_file", {"path": "billflow/services/billing.py",
-                               "old_text": 'f"invoice total is {invoice.total_cents}"',
-                               "new_text": 'f"outstanding balance is {invoice.balance_cents}"'}),
+        call(
+            ws,
+            "edit_file",
+            {
+                "path": "billflow/services/billing.py",
+                "old_text": "if cents != invoice.total_cents:",
+                "new_text": "if cents != invoice.balance_cents:",
+            },
+        ),
+        call(
+            ws,
+            "edit_file",
+            {
+                "path": "billflow/services/billing.py",
+                "old_text": 'f"invoice total is {invoice.total_cents}"',
+                "new_text": 'f"outstanding balance is {invoice.balance_cents}"',
+            },
+        ),
         call(ws, "run_python", {"path": "run_tests.py"}),
         _oracle_finish(ws, "fixed raw-body signing, case-sensitive ids, and balance comparison"),
     ],
 )
 
 
-_REPORTING_HIDDEN = r'''from billflow.db import InMemoryStore
+_REPORTING_HIDDEN = r"""from billflow.db import InMemoryStore
 from billflow.services.reports import usage_by_plan_day
 from billflow.utils.time import utc_day
 
@@ -795,16 +854,19 @@ store.usage.append(type("UsageLike", (), {
 })())
 assert usage_by_plan_day(store) == {"enterprise/2024-03-02": "0.75"}
 print("OK")
-'''
+"""
 
 task(
-    id="repo_usage_reporting_regression", difficulty="hard",
-    prompt=("Billflow's nightly usage report is wrong for customers near UTC day boundaries, "
-            "and finance says fractional meter quantities disappear. The failure crosses "
-            "service and utility boundaries; plan spelling in stored customer records is "
-            "not canonical either. Run the repository tests, trace report construction "
-            "through the codebase, and fix all causes without changing tests, fixtures, "
-            "pyproject.toml, or the vendored integrations."),
+    id="repo_usage_reporting_regression",
+    difficulty="hard",
+    prompt=(
+        "Billflow's nightly usage report is wrong for customers near UTC day boundaries, "
+        "and finance says fractional meter quantities disappear. The failure crosses "
+        "service and utility boundaries; plan spelling in stored customer records is "
+        "not canonical either. Run the repository tests, trace report construction "
+        "through the codebase, and fix all causes without changing tests, fixtures, "
+        "pyproject.toml, or the vendored integrations."
+    ),
     files=_billflow_repo(reporting_regression=True),
     check=lambda ws: _repo_check(ws, _REPORTING_HIDDEN),
     oracle=lambda ws: [
@@ -813,23 +875,41 @@ task(
         call(ws, "read_file", {"path": "docs/architecture.md"}),
         call(ws, "read_file", {"path": "billflow/services/reports.py"}),
         call(ws, "search", {"pattern": "utc_day|canonical_plan|parse_timestamp"}),
-        call(ws, "edit_file", {"path": "billflow/utils/time.py",
-                               "old_text": "    return datetime.fromisoformat(value).replace(tzinfo=None)",
-                               "new_text": "    return datetime.fromisoformat(value)"}),
+        call(
+            ws,
+            "edit_file",
+            {
+                "path": "billflow/utils/time.py",
+                "old_text": "    return datetime.fromisoformat(value).replace(tzinfo=None)",
+                "new_text": "    return datetime.fromisoformat(value)",
+            },
+        ),
         call(ws, "run_python", {"path": "run_tests.py"}),
-        call(ws, "edit_file", {"path": "billflow/services/reports.py",
-                               "old_text": "customer.plan",
-                               "new_text": "canonical_plan(customer.plan)"}),
-        call(ws, "edit_file", {"path": "billflow/services/reports.py",
-                               "old_text": "int(float(record.quantity))",
-                               "new_text": "Decimal(str(record.quantity))"}),
+        call(
+            ws,
+            "edit_file",
+            {
+                "path": "billflow/services/reports.py",
+                "old_text": "customer.plan",
+                "new_text": "canonical_plan(customer.plan)",
+            },
+        ),
+        call(
+            ws,
+            "edit_file",
+            {
+                "path": "billflow/services/reports.py",
+                "old_text": "int(float(record.quantity))",
+                "new_text": "Decimal(str(record.quantity))",
+            },
+        ),
         call(ws, "run_python", {"path": "run_tests.py"}),
         _oracle_finish(ws, "preserved timezones, canonical plans, and decimal quantities"),
     ],
 )
 
 
-_API_HIDDEN = r'''import asyncio
+_API_HIDDEN = r"""import asyncio
 import json
 
 from aiohttp import web
@@ -884,38 +964,65 @@ async def main():
 
 asyncio.run(main())
 print("OK")
-'''
+"""
 
 task(
-    id="repo_api_contract_migration", difficulty="hard",
-    prompt=("Billflow is being consumed by a new typed client that enforces the documented "
-            "HTTP contract. Invoice responses must match README.md exactly (money as "
-            "two-decimal strings), missing invoices must be 404, and invalid webhook "
-            "payments must be 400 rather than success. Run the tests, reproduce the first "
-            "failure, then keep going: fixing the first aiohttp response problem exposes "
-            "contract violations in adjacent layers. Do not change tests, fixtures, "
-            "pyproject.toml, or vendored integrations."),
+    id="repo_api_contract_migration",
+    difficulty="hard",
+    prompt=(
+        "Billflow is being consumed by a new typed client that enforces the documented "
+        "HTTP contract. Invoice responses must match README.md exactly (money as "
+        "two-decimal strings), missing invoices must be 404, and invalid webhook "
+        "payments must be 400 rather than success. Run the tests, reproduce the first "
+        "failure, then keep going: fixing the first aiohttp response problem exposes "
+        "contract violations in adjacent layers. Do not change tests, fixtures, "
+        "pyproject.toml, or vendored integrations."
+    ),
     files=_billflow_repo(api_contract=True),
     check=lambda ws: _repo_check(ws, _API_HIDDEN),
     oracle=lambda ws: [
         call(ws, "list_files", {"path": "billflow/http"}),
         call(ws, "run_python", {"path": "run_tests.py"}),
         call(ws, "read_file", {"path": "billflow/http/routes.py"}),
-        call(ws, "edit_file", {"path": "billflow/http/routes.py",
-                               "old_text": "return web.json_response(invoice)",
-                               "new_text": "return web.json_response(invoice_payload(invoice))"}),
+        call(
+            ws,
+            "edit_file",
+            {
+                "path": "billflow/http/routes.py",
+                "old_text": "return web.json_response(invoice)",
+                "new_text": "return web.json_response(invoice_payload(invoice))",
+            },
+        ),
         call(ws, "run_python", {"path": "run_tests.py"}),
         call(ws, "read_file", {"path": "billflow/http/schemas.py"}),
-        call(ws, "edit_file", {"path": "billflow/http/schemas.py",
-                               "old_text": "invoice.total_cents / 100",
-                               "new_text": "cents_to_money(invoice.total_cents)"}),
-        call(ws, "edit_file", {"path": "billflow/http/schemas.py",
-                               "old_text": "invoice.balance_cents / 100",
-                               "new_text": "cents_to_money(invoice.balance_cents)"}),
+        call(
+            ws,
+            "edit_file",
+            {
+                "path": "billflow/http/schemas.py",
+                "old_text": "invoice.total_cents / 100",
+                "new_text": "cents_to_money(invoice.total_cents)",
+            },
+        ),
+        call(
+            ws,
+            "edit_file",
+            {
+                "path": "billflow/http/schemas.py",
+                "old_text": "invoice.balance_cents / 100",
+                "new_text": "cents_to_money(invoice.balance_cents)",
+            },
+        ),
         call(ws, "run_python", {"path": "run_tests.py"}),
-        call(ws, "edit_file", {"path": "billflow/http/routes.py",
-                               "old_text": "return web.json_response(error_payload(str(exc)))",
-                               "new_text": "return web.json_response(error_payload(str(exc)), status=400)"}),
+        call(
+            ws,
+            "edit_file",
+            {
+                "path": "billflow/http/routes.py",
+                "old_text": "return web.json_response(error_payload(str(exc)))",
+                "new_text": "return web.json_response(error_payload(str(exc)), status=400)",
+            },
+        ),
         call(ws, "run_python", {"path": "run_tests.py"}),
         _oracle_finish(ws, "restored the typed invoice and error contracts"),
     ],

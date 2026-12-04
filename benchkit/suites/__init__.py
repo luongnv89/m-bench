@@ -8,6 +8,7 @@ passable before blaming a model. Agentic tasks carry `files`, `check` and
 plus typed `questions`, validated by a data lint (each answer must be one of
 its own options).
 """
+
 from ..agentic.tasks import TASKS as AGENTIC
 from ..agentic.tasks_hard import TASKS as AGENTIC_HARD
 from ..agentic.tasks_repo import TASKS as AGENTIC_REPO
@@ -34,25 +35,34 @@ SUITES = {
 # "codegen": one-shot, scored by hidden unit tests on the emitted code.
 # "agentic": multi-turn tool calling, scored by a predicate over the final workspace.
 # "s1":      one-shot decision questions over a state, scored by exact match.
-KINDS = {"core16": "codegen", "hard12": "codegen", "all": "codegen",
-         "system1": "s1", "system1-v3": "s1", "system1-v2": "s1", "system1-legacy": "s1",
-         "agentic": "agentic", "agentic-hard": "agentic",
-         "agentic-repo": "agentic", "agentic-all": "agentic"}
+KINDS = {
+    "core16": "codegen",
+    "hard12": "codegen",
+    "all": "codegen",
+    "system1": "s1",
+    "system1-v3": "s1",
+    "system1-v2": "s1",
+    "system1-legacy": "s1",
+    "agentic": "agentic",
+    "agentic-hard": "agentic",
+    "agentic-repo": "agentic",
+    "agentic-all": "agentic",
+}
 
 DESCRIPTIONS = {
     "core16": "16 general coding tasks — algorithms, data structures, parsing, Python idiom",
     "hard12": "12 hard tasks — built when core16 saturated; parsers, DP, cron, bigint, transactions",
     "all": "core16 + hard12, 28 tasks",
     "system1": f"{len(SYSTEM1)} decision scenarios "
-               f"({sum(len(t['questions']) for t in SYSTEM1)} questions), v3 — "
-               "precomputed facts in prose, claims vs confirmations, injection, "
-               "paraphrase pairs; 200 calls per model at --samples 1",
+    f"({sum(len(t['questions']) for t in SYSTEM1)} questions), v3 — "
+    "precomputed facts in prose, claims vs confirmations, injection, "
+    "paraphrase pairs; 200 calls per model at --samples 1",
     "system1-v3": "alias of system1 (v3), the name its first runs used",
     "system1-v2": f"{len(SYSTEM1_V2)} decision scenarios "
-                  f"({sum(len(t['questions']) for t in SYSTEM1_V2)} questions), v2 — "
-                  "arithmetic-heavy predecessor; retained for reproducing its results",
+    f"({sum(len(t['questions']) for t in SYSTEM1_V2)} questions), v2 — "
+    "arithmetic-heavy predecessor; retained for reproducing its results",
     "system1-legacy": "23 decision scenarios (49 questions), v1 — saturated; "
-                      "retained for reproducing historical results",
+    "retained for reproducing historical results",
     "agentic": "8 multi-turn tool-calling tasks — read/edit/run files to reach a goal state",
     "agentic-hard": "8 ranking tasks — hidden tests, decoys, cascades, restraint, perf budgets",
     "agentic-repo": "3 repository-scale tasks — tens of files, aiohttp dependency, cascading defects",

@@ -11,6 +11,7 @@ metrics the report renders.
 Nothing here touches a real endpoint: `serving.current_model`/`swap_to`, both
 runners and the report builder are stubbed, and results go to a temp dir.
 """
+
 import json
 import os
 import shutil
@@ -23,19 +24,41 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from benchkit import cli
 
 AGENTIC_SUMMARY = dict(
-    kind="agentic", pass_at_1=0.5, agent_score=0.4, mean_efficiency=0.8,
-    mean_tool_calls=6.0, mean_par_calls=5.0, mean_turns=7.0,
-    by_difficulty={}, wall_seconds=1.0, mean_completion_tokens=10,
-    truncated=0, errored=0, valid_call_rate=1.0, malformed_args=0,
-    unknown_tools=0, hit_turn_limit=0, stalled_no_tool_call=0,
+    kind="agentic",
+    pass_at_1=0.5,
+    agent_score=0.4,
+    mean_efficiency=0.8,
+    mean_tool_calls=6.0,
+    mean_par_calls=5.0,
+    mean_turns=7.0,
+    by_difficulty={},
+    wall_seconds=1.0,
+    mean_completion_tokens=10,
+    truncated=0,
+    errored=0,
+    valid_call_rate=1.0,
+    malformed_args=0,
+    unknown_tools=0,
+    hit_turn_limit=0,
+    stalled_no_tool_call=0,
 )
 CODEGEN_SUMMARY = dict(
-    kind="codegen", pass_at_1=0.5, by_difficulty={}, wall_seconds=1.0,
-    mean_completion_tokens=10, truncated=0, errored=0,
+    kind="codegen",
+    pass_at_1=0.5,
+    by_difficulty={},
+    wall_seconds=1.0,
+    mean_completion_tokens=10,
+    truncated=0,
+    errored=0,
 )
 S1_SUMMARY = dict(
-    kind="s1", pass_at_1=0.75, by_difficulty={}, wall_seconds=1.0,
-    mean_completion_tokens=3, truncated=0, errored=0,
+    kind="s1",
+    pass_at_1=0.75,
+    by_difficulty={},
+    wall_seconds=1.0,
+    mean_completion_tokens=3,
+    truncated=0,
+    errored=0,
 )
 
 
@@ -59,11 +82,13 @@ class TestExecuteSuite(unittest.TestCase):
         self._orig_runner_run = cli.runner.run
         cli.runner.run = self.codegen
         from benchkit.agentic import loop
+
         self.loop = loop
         self.agentic = _Recorder(AGENTIC_SUMMARY)
         self._orig_loop_run = loop.run
         loop.run = self.agentic
         from benchkit import s1_runner
+
         self.s1_mod = s1_runner
         self.s1 = _Recorder(S1_SUMMARY)
         self._orig_s1_run = s1_runner.run
@@ -158,6 +183,7 @@ class TestCompareDispatch(unittest.TestCase):
 
         self.serving = _FakeServing()
         import benchkit.serving as real_serving
+
         self._orig_serving = dict(
             current_model=real_serving.current_model,
             swap_to=real_serving.swap_to,
@@ -172,6 +198,7 @@ class TestCompareDispatch(unittest.TestCase):
         self._orig_runner_run = cli.runner.run
         cli.runner.run = self.codegen
         from benchkit.agentic import loop
+
         self.loop = loop
         self.agentic = _Recorder(AGENTIC_SUMMARY)
         self._orig_loop_run = loop.run
@@ -191,11 +218,22 @@ class TestCompareDispatch(unittest.TestCase):
 
     def _args(self, suite):
         return _Args(
-            models=["org/model-a"], suite=suite, title="t", question=None,
-            base_url="http://localhost:8001/v1", model="served-alias",
-            thinking=False, both_modes=False, max_tokens=6000,
-            max_tokens_think=16000, samples=1, concurrency=1,
-            test_timeout=60, max_turns=9, restore=True, yes=True,
+            models=["org/model-a"],
+            suite=suite,
+            title="t",
+            question=None,
+            base_url="http://localhost:8001/v1",
+            model="served-alias",
+            thinking=False,
+            both_modes=False,
+            max_tokens=6000,
+            max_tokens_think=16000,
+            samples=1,
+            concurrency=1,
+            test_timeout=60,
+            max_turns=9,
+            restore=True,
+            yes=True,
         )
 
     def _written(self):
@@ -243,8 +281,8 @@ class TestCompareParser(unittest.TestCase):
         cli.cmd_compare = fake_compare
         try:
             self.assertEqual(
-                cli.main(["compare", "org/a", "--suite", "agentic",
-                          "--max-turns", "7"]), 0)
+                cli.main(["compare", "org/a", "--suite", "agentic", "--max-turns", "7"]), 0
+            )
         finally:
             cli.cmd_compare = orig
         self.assertEqual(parsed["max_turns"], 7)

@@ -24,6 +24,7 @@ the command runs unwrapped and `describe()` reports ``"none"`` so the result
 file says the hidden tests were *not* protected, rather than implying they were.
 ``BENCH_SANDBOX=0`` turns wrapping off explicitly (recorded as ``"disabled"``).
 """
+
 import glob
 import os
 import shutil
@@ -45,8 +46,7 @@ def _repo_root():
 def _git(root, *args):
     """stdout of ``git -C root *args``, or None on any failure (never fatal)."""
     try:
-        out = subprocess.run(["git", "-C", root, *args],
-                             capture_output=True, text=True, timeout=10)
+        out = subprocess.run(["git", "-C", root, *args], capture_output=True, text=True, timeout=10)
     except (OSError, subprocess.SubprocessError):
         return None
     return out.stdout if out.returncode == 0 else None
@@ -72,9 +72,11 @@ def _git_common_dir(root):
 def _git_worktrees(root):
     """Every working tree of the repository *root* belongs to (main included)."""
     out = _git(root, "worktree", "list", "--porcelain") or ""
-    return [os.path.realpath(line[len("worktree "):])
-            for line in out.splitlines()
-            if line.startswith("worktree ") and line[len("worktree "):].strip()]
+    return [
+        os.path.realpath(line[len("worktree ") :])
+        for line in out.splitlines()
+        if line.startswith("worktree ") and line[len("worktree ") :].strip()
+    ]
 
 
 def scoring_root():
@@ -102,14 +104,14 @@ def protected_paths():
             paths.append(common)
             # From a worktree the common dir is <main checkout>/.git: the main
             # checkout's working tree holds the hidden tests and results/ too.
-            if (os.path.basename(common) == ".git"
-                    and common != os.path.realpath(os.path.join(root, ".git"))):
+            if os.path.basename(common) == ".git" and common != os.path.realpath(
+                os.path.join(root, ".git")
+            ):
                 paths.append(os.path.dirname(common))
         paths += _git_worktrees(root)
     # Drop any path already covered by another one.
     paths = sorted(set(paths))
-    return [p for p in paths
-            if not any(p != q and p.startswith(q + os.sep) for q in paths)]
+    return [p for p in paths if not any(p != q and p.startswith(q + os.sep) for q in paths)]
 
 
 def readable_exceptions(protected=None):
@@ -158,14 +160,13 @@ def mechanism():
 def _profile(n_denied, n_allowed, n_redenied=0):
     """SBPL profile; paths arrive as -D parameters so nothing needs escaping."""
     lines = ["(version 1)", "(allow default)"]
-    lines += [f'(deny file-read* file-write* (subpath (param "DENY{i}")))'
-              for i in range(n_denied)]
+    lines += [f'(deny file-read* file-write* (subpath (param "DENY{i}")))' for i in range(n_denied)]
     # Later rules win: re-allow reading (only) the virtualenvs...
-    lines += [f'(allow file-read* (subpath (param "ALLOW{i}")))'
-              for i in range(n_allowed)]
+    lines += [f'(allow file-read* (subpath (param "ALLOW{i}")))' for i in range(n_allowed)]
     # ...except any copy of benchkit installed inside one of them.
-    lines += [f'(deny file-read* file-write* (subpath (param "REDENY{i}")))'
-              for i in range(n_redenied)]
+    lines += [
+        f'(deny file-read* file-write* (subpath (param "REDENY{i}")))' for i in range(n_redenied)
+    ]
     return "\n".join(lines)
 
 
@@ -194,8 +195,11 @@ def describe():
     models), so a public copy of the repository stays fetchable.
     """
     m = mechanism()
-    return {"mechanism": m, "hidden_tests_protected": m == "sandbox-exec",
-            "scope": "local filesystem"}
+    return {
+        "mechanism": m,
+        "hidden_tests_protected": m == "sandbox-exec",
+        "scope": "local filesystem",
+    }
 
 
 _warned = False
@@ -208,8 +212,14 @@ def warn_if_unprotected(stream=None):
     if m == "sandbox-exec" or _warned:
         return
     _warned = True
-    why = ("BENCH_SANDBOX=0" if m == "disabled"
-           else "no sandbox mechanism is available on this platform")
-    print(f"warning: agent subprocesses are not sandboxed ({why}); they can read "
-          "the hidden tests of agentic tasks, so those scores are not "
-          "tamper-proof.", file=stream or sys.stderr)
+    why = (
+        "BENCH_SANDBOX=0"
+        if m == "disabled"
+        else "no sandbox mechanism is available on this platform"
+    )
+    print(
+        f"warning: agent subprocesses are not sandboxed ({why}); they can read "
+        "the hidden tests of agentic tasks, so those scores are not "
+        "tamper-proof.",
+        file=stream or sys.stderr,
+    )

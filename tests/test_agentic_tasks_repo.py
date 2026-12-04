@@ -1,4 +1,5 @@
 """Repository-scale agentic tier: structure, wiring and oracle proofs."""
+
 import os
 import sys
 import unittest
