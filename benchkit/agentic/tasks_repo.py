@@ -108,6 +108,7 @@ def main():
         ("unit config", test_units.test_config_precedence),
         ("unit report", test_units.test_usage_report_shape),
         ("api webhook", test_api.test_signed_webhook),
+        ("api bad signature", test_api.test_bad_signature_is_rejected),
         ("api idempotency", test_api.test_case_sensitive_event_ids),
         ("api partial balance", test_api.test_partial_invoice_balance),
         ("api invoice contract", test_api.test_invoice_contract),
@@ -500,13 +501,13 @@ def signed_headers(body, event_id, secret="test-secret"):
     return {"X-Signature": signature, "X-Event-Id": event_id, "Content-Type": "application/json"}
 
 
-def mocked_post(app, body, event_id):
+def mocked_post(app, body, event_id, secret="test-secret"):
     async def build():
         reader = StreamReader(mock.Mock(), limit=2**16, loop=asyncio.get_running_loop())
         reader.feed_data(body)
         reader.feed_eof()
         return make_mocked_request(
-            "POST", "/webhooks/payment", headers=signed_headers(body, event_id),
+            "POST", "/webhooks/payment", headers=signed_headers(body, event_id, secret),
             payload=reader, app=app,
         )
     return build
@@ -548,6 +549,16 @@ async def test_signed_webhook():
     response = await payment_webhook(request)
     assert response.status == 200, response.text
     assert json.loads(response.text)["outcome"] == "paid"
+
+
+async def test_bad_signature_is_rejected():
+    app = create_app()
+    body = b'{"invoice_id":"inv_200","amount":"42.00"}'
+    request = await mocked_post(app, body, "evt_bad_signature", secret="wrong-secret")()
+    response = await payment_webhook(request)
+    assert response.status == 401, (response.status, response.text)
+    assert app["store"].invoices["inv_200"].balance_cents == 4200
+    assert "evt_bad_signature" not in app["store"].events
 
 
 async def test_case_sensitive_event_ids():
@@ -710,8 +721,8 @@ from billflow.http.routes import payment_webhook
 from tests.helpers import mocked_post
 
 
-async def post(app, body, event_id):
-    request = await mocked_post(app, body, event_id)()
+async def post(app, body, event_id, secret="test-secret"):
+    request = await mocked_post(app, body, event_id, secret=secret)()
     return await payment_webhook(request)
 
 
@@ -723,6 +734,15 @@ async def main():
     assert response.status == 200, response.text
     assert json.loads(response.text)["outcome"] == "paid"
     assert app["store"].invoices["inv_200"].status == "paid"
+
+    # A bad signature is rejected before the event is recorded or the ledger moves.
+    app = create_app()
+    badsig = await post(
+        app, b'{"invoice_id":"inv_200","amount":"42.00"}', "evt_bad_sig", secret="wrong-secret"
+    )
+    assert badsig.status == 401, (badsig.status, badsig.text)
+    assert app["store"].invoices["inv_200"].balance_cents == 4200
+    assert "evt_bad_sig" not in app["store"].events
 
     # Provider ids are opaque and case-sensitive: these are different events.
     app = create_app()
