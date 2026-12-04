@@ -62,6 +62,7 @@ Better than ROADMAP feared, with one real gap:
   right and the reasoning column reads `0`. `describe()` carries that caveat into
   every result file; do not read a `0` here as "this harness did not think".
 """
+
 import json
 import os
 import shutil
@@ -81,11 +82,19 @@ DEFAULT_TOOLS = ("Bash", "Read", "Edit", "Write", "Glob", "Grep")
 #: session. Left in place it would tell the child it is a nested/CI run and
 #: change its behaviour mid-benchmark.
 _SCRUB = (
-    "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SSE_PORT",
-    "CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX",
-    "CLAUDE_CODE_MAX_OUTPUT_TOKENS", "ANTHROPIC_MODEL", "ANTHROPIC_SMALL_FAST_MODEL",
-    "ANTHROPIC_DEFAULT_OPUS_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL",
-    "ANTHROPIC_DEFAULT_HAIKU_MODEL", "CLAUDE_CONFIG_DIR",
+    "CLAUDECODE",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_SSE_PORT",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_CODE_USE_BEDROCK",
+    "CLAUDE_CODE_USE_VERTEX",
+    "CLAUDE_CODE_MAX_OUTPUT_TOKENS",
+    "ANTHROPIC_MODEL",
+    "ANTHROPIC_SMALL_FAST_MODEL",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL",
+    "CLAUDE_CONFIG_DIR",
 )
 
 CONFIG_DIR = "claude-home"
@@ -119,9 +128,17 @@ class ClaudeCodeHarness(Harness):
         if not path:
             return None, f"{self.binary} not found on PATH"
         try:
-            v = subprocess.run([path, "--version"], capture_output=True, text=True,
-                               timeout=60, stdin=subprocess.DEVNULL
-                               ).stdout.strip().splitlines()[-1]
+            v = (
+                subprocess.run(
+                    [path, "--version"],
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
+                    stdin=subprocess.DEVNULL,
+                )
+                .stdout.strip()
+                .splitlines()[-1]
+            )
             return v, None
         except Exception as e:  # noqa: BLE001
             return None, f"{self.binary} --version failed: {e}"
@@ -138,16 +155,20 @@ class ClaudeCodeHarness(Harness):
         v, err = self._version()
         if err:
             return False, err
-        return True, (f"{v} — live mode uses your Claude Code authentication; "
-                      f"isolated runs need ANTHROPIC_API_KEY")
+        return True, (
+            f"{v} — live mode uses your Claude Code authentication; "
+            f"isolated runs need ANTHROPIC_API_KEY"
+        )
 
     def available(self):
         v, err = self._version()
         if err:
             return False, err
         if not self.model:
-            return False, (f"{v}: no model selected — pass --model "
-                           f"(e.g. sonnet, opus, or an id your endpoint serves)")
+            return False, (
+                f"{v}: no model selected — pass --model "
+                f"(e.g. sonnet, opus, or an id your endpoint serves)"
+            )
         if not self.uses_endpoint:
             return True, f"{v} via your Claude Code auth ({self.model})"
 
@@ -158,8 +179,10 @@ class ClaudeCodeHarness(Harness):
         except Exception as e:  # noqa: BLE001
             return False, f"endpoint {models_url} unreachable: {e}"
         if self.model not in ids:
-            return False, (f"model {self.model!r} not served at {self.base_url}; "
-                           f"have: {', '.join(map(str, ids)) or 'none'}")
+            return False, (
+                f"model {self.model!r} not served at {self.base_url}; "
+                f"have: {', '.join(map(str, ids)) or 'none'}"
+            )
 
         # The load-bearing check: Claude Code speaks the Anthropic Messages API.
         # An OpenAI-only endpoint passes everything above and fails every task.
@@ -170,48 +193,66 @@ class ClaudeCodeHarness(Harness):
 
     def _probe_messages_api(self):
         url = self.base_url + "/v1/messages/count_tokens"
-        body = json.dumps({"model": self.model,
-                           "messages": [{"role": "user", "content": "ping"}]}).encode()
-        req = urllib.request.Request(url, data=body, method="POST", headers={
-            "content-type": "application/json",
-            "x-api-key": self.api_key,
-            "anthropic-version": "2023-06-01",
-        })
+        body = json.dumps(
+            {"model": self.model, "messages": [{"role": "user", "content": "ping"}]}
+        ).encode()
+        req = urllib.request.Request(
+            url,
+            data=body,
+            method="POST",
+            headers={
+                "content-type": "application/json",
+                "x-api-key": self.api_key,
+                "anthropic-version": "2023-06-01",
+            },
+        )
         try:
             with urllib.request.urlopen(req, timeout=15) as r:
                 json.load(r)
         except Exception as e:  # noqa: BLE001
-            return False, (f"{self.base_url} does not serve the Anthropic Messages "
-                           f"API ({url}: {e}); Claude Code has no OpenAI-compatible "
-                           f"mode, so it cannot be pointed at this endpoint")
+            return False, (
+                f"{self.base_url} does not serve the Anthropic Messages "
+                f"API ({url}: {e}); Claude Code has no OpenAI-compatible "
+                f"mode, so it cannot be pointed at this endpoint"
+            )
         return True, "ok"
 
     def describe(self):
         ok, detail = self.available()
         return dict(
-            harness=self.name, model=self.model, model_spec=self.model_spec,
+            harness=self.name,
+            model=self.model,
+            model_spec=self.model_spec,
             base_url=self.base_url,
             source="endpoint" if self.uses_endpoint else "claude-code-auth",
-            api="anthropic-messages", tools=self.tools, effort=self.effort,
+            api="anthropic-messages",
+            tools=self.tools,
+            effort=self.effort,
             live=self.live,
-            available=ok, detail=detail,
-            caveats=([
-                "live mode: Claude Code ran with your own settings, slash-command "
-                "skills and MCP servers enabled, and with every built-in tool "
-                "available. A subagent, hook or MCP server that calls another "
-                "model contaminates this measurement.",
-            ] if self.live else [
-                # Never let a missing number read as a cheap harness.
-                "reasoning_tokens is always 0: Claude Code reports thinking tokens "
-                "in usage.output_tokens_details.thinking_tokens, which this "
-                "endpoint reports as 0 even when responses contain thinking "
-                "blocks. Those tokens are counted inside output_tokens.",
-                "--thinking does not toggle claude-code runs; the server's default "
-                "thinking mode applies, as with the opencode adapter.",
-                "Built-in tools are pinned to " + ",".join(self.tools) +
-                "; Task/Workflow/WebSearch/WebFetch are disabled because they can "
-                "reach other models or outside context.",
-            ]),
+            available=ok,
+            detail=detail,
+            caveats=(
+                [
+                    "live mode: Claude Code ran with your own settings, slash-command "
+                    "skills and MCP servers enabled, and with every built-in tool "
+                    "available. A subagent, hook or MCP server that calls another "
+                    "model contaminates this measurement.",
+                ]
+                if self.live
+                else [
+                    # Never let a missing number read as a cheap harness.
+                    "reasoning_tokens is always 0: Claude Code reports thinking tokens "
+                    "in usage.output_tokens_details.thinking_tokens, which this "
+                    "endpoint reports as 0 even when responses contain thinking "
+                    "blocks. Those tokens are counted inside output_tokens.",
+                    "--thinking does not toggle claude-code runs; the server's default "
+                    "thinking mode applies, as with the opencode adapter.",
+                    "Built-in tools are pinned to "
+                    + ",".join(self.tools)
+                    + "; Task/Workflow/WebSearch/WebFetch are disabled because they can "
+                    "reach other models or outside context.",
+                ]
+            ),
         )
 
     # --- workspace ------------------------------------------------------
@@ -247,29 +288,40 @@ class ClaudeCodeHarness(Harness):
         --settings, so a subscription login cannot satisfy them. Endpoint mode
         injects its own key, and live mode does not pass --bare.
         """
-        if (not self.uses_endpoint and not self.live
-                and not os.environ.get("ANTHROPIC_API_KEY")):
+        if not self.uses_endpoint and not self.live and not os.environ.get("ANTHROPIC_API_KEY"):
             return False, (
                 "isolated claude-code runs pass --bare, which ignores "
                 "OAuth/keychain subscription login; set ANTHROPIC_API_KEY, "
                 "use --endpoint, or run `bench setup` live mode instead — "
-                "refusing before a task starts so no result file is written")
+                "refusing before a task starts so no result file is written"
+            )
         return super().preflight(timeout=timeout, thinking=thinking)
 
     def _argv(self, prompt):
         argv = [
-            self.binary, "-p", prompt,
-            "--model", self.model,
-            "--output-format", "stream-json",
-            "--verbose",                 # required for stream-json in print mode
-            "--permission-mode", "bypassPermissions",  # throwaway temp workspace
-            *([] if self.live else [
-                "--bare",                    # no hooks/plugins/auto-memory/CLAUDE.md
-                "--disable-slash-commands",  # no user-installed skills
-                "--strict-mcp-config",
-                "--mcp-config", '{"mcpServers":{}}',
-                "--setting-sources", "",     # ignore user/project/local settings
-            ]),                              # live mode keeps all of these (#76)
+            self.binary,
+            "-p",
+            prompt,
+            "--model",
+            self.model,
+            "--output-format",
+            "stream-json",
+            "--verbose",  # required for stream-json in print mode
+            "--permission-mode",
+            "bypassPermissions",  # throwaway temp workspace
+            *(
+                []
+                if self.live
+                else [
+                    "--bare",  # no hooks/plugins/auto-memory/CLAUDE.md
+                    "--disable-slash-commands",  # no user-installed skills
+                    "--strict-mcp-config",
+                    "--mcp-config",
+                    '{"mcpServers":{}}',
+                    "--setting-sources",
+                    "",  # ignore user/project/local settings
+                ]
+            ),  # live mode keeps all of these (#76)
             "--no-session-persistence",  # no state between tasks
         ]
         if self.tools:
@@ -303,19 +355,22 @@ class ClaudeCodeHarness(Harness):
             os.makedirs(env["CLAUDE_CONFIG_DIR"], exist_ok=True)
         try:
             res, rc, err_tail = stream_events(
-                self._argv(prompt), cwd=workdir, env=env,
-                handler=_claudecode_handler, finalize=_claudecode_finalize,
-                timeout=timeout, label="claude")
+                self._argv(prompt),
+                cwd=workdir,
+                env=env,
+                handler=_claudecode_handler,
+                finalize=_claudecode_finalize,
+                timeout=timeout,
+                label="claude",
+            )
         except StreamTimeout:
-            return HarnessResult(stop_reason="timeout",
-                                 error=f"claude exceeded {timeout}s")
+            return HarnessResult(stop_reason="timeout", error=f"claude exceeded {timeout}s")
         except Exception as e:  # noqa: BLE001
             return HarnessResult(stop_reason="error", error=f"{type(e).__name__}: {e}")
 
         if rc != 0 and not res.error:
             res.stop_reason = "error"
-            tail = [line for line in (err_tail or "").strip().splitlines()
-                    if line.strip()]
+            tail = [line for line in (err_tail or "").strip().splitlines() if line.strip()]
             res.error = tail[-1][:200] if tail else f"exit {rc}"
         return res
 
@@ -345,18 +400,22 @@ def _claudecode_handler(ev, res, state):
     elif t == "user":
         msg = ev.get("message") or {}
         for block in msg.get("content") or []:
-            if (isinstance(block, dict) and block.get("type") == "tool_result"
-                    and block.get("is_error")):
+            if (
+                isinstance(block, dict)
+                and block.get("type") == "tool_result"
+                and block.get("is_error")
+            ):
                 res.failed_calls += 1
     elif t == "result":
         res.turns = ev.get("num_turns") or res.turns
         u = ev.get("usage") or {}
-        res.input_tokens += ((u.get("input_tokens") or 0)
-                             + (u.get("cache_creation_input_tokens") or 0)
-                             + (u.get("cache_read_input_tokens") or 0))
+        res.input_tokens += (
+            (u.get("input_tokens") or 0)
+            + (u.get("cache_creation_input_tokens") or 0)
+            + (u.get("cache_read_input_tokens") or 0)
+        )
         res.output_tokens += u.get("output_tokens") or 0
-        res.reasoning_tokens += (
-            (u.get("output_tokens_details") or {}).get("thinking_tokens") or 0)
+        res.reasoning_tokens += (u.get("output_tokens_details") or {}).get("thinking_tokens") or 0
         if ev.get("subtype") == "success":
             res.stop_reason = ev.get("stop_reason") or "end_turn"
         else:

@@ -1,6 +1,7 @@
 """Solve rate and efficiency as separate headlines, per-task cost (#86), and
 3-sample harness defaults with confidence intervals instead of a fixed
 8-point noise rule (#87)."""
+
 import json
 import unittest
 from unittest import mock
@@ -17,8 +18,17 @@ def _cfg(samples=1):
 
 
 def _row(task, passed, sample=0, **kw):
-    r = dict(task=task, difficulty="easy", sample=sample, passed=passed, error="",
-             tok_s=None, ttft=None, elapsed=2.0, completion_tokens=100)
+    r = dict(
+        task=task,
+        difficulty="easy",
+        sample=sample,
+        passed=passed,
+        error="",
+        tok_s=None,
+        ttft=None,
+        elapsed=2.0,
+        completion_tokens=100,
+    )
     r.update(kw)
     return r
 
@@ -58,17 +68,27 @@ class TestSummaryHeadline(unittest.TestCase):
     """Every summary producer carries separate headline numbers and cost."""
 
     def test_one_shot_runner(self):
-        rows = [_row("t1", True, prompt_tokens=50),
-                _row("t1", False, sample=1, prompt_tokens=70, completion_tokens=300),
-                dict(task="t2", difficulty="easy", sample=0, passed=False,
-                     error="generation failed: down", tok_s=None, ttft=None,
-                     elapsed=None, completion_tokens=None)]
+        rows = [
+            _row("t1", True, prompt_tokens=50),
+            _row("t1", False, sample=1, prompt_tokens=70, completion_tokens=300),
+            dict(
+                task="t2",
+                difficulty="easy",
+                sample=0,
+                passed=False,
+                error="generation failed: down",
+                tok_s=None,
+                ttft=None,
+                elapsed=None,
+                completion_tokens=None,
+            ),
+        ]
         s = runner.summarize(rows, _cfg(2), 10.0, 2)
         self.assertAlmostEqual(s["solve_rate"], 1 / 3)
         self.assertEqual(s["solve_rate"], s["pass_at_1"])
         lo, hi = stats.rate_interval(1 / 3, 3)
         self.assertEqual(s["solve_rate_ci"], [lo, hi])
-        self.assertIsNone(s["efficiency"])        # no efficiency outside agentic
+        self.assertIsNone(s["efficiency"])  # no efficiency outside agentic
         t1 = s["cost_by_task"]["t1"]
         self.assertEqual(t1["samples"], 2)
         self.assertEqual(t1["tokens_reported"], 2)
@@ -83,24 +103,46 @@ class TestSummaryHeadline(unittest.TestCase):
         self.assertIsNone(t2["seconds"])
         self.assertEqual(s["cost"]["generations"], 3)
         self.assertEqual(s["cost"]["tokens_reported"], 2)
-        json.dumps(s)                              # stays serialisable
+        json.dumps(s)  # stays serialisable
 
     def test_tokens_of(self):
         self.assertEqual(runner.tokens_of(dict(input_tokens=5, completion_tokens=2)), (5, 2))
         self.assertEqual(runner.tokens_of(dict(prompt_tokens=5, completion_tokens=2)), (5, 2))
         # an old tool-loop row never recorded input: unrecorded, not 0
         self.assertEqual(runner.tokens_of(dict(completion_tokens=9)), (None, 9))
-        self.assertEqual(runner.tokens_of(dict(input_tokens=0, completion_tokens=0)),
-                         (None, None))
+        self.assertEqual(runner.tokens_of(dict(input_tokens=0, completion_tokens=0)), (None, None))
         self.assertEqual(runner.tokens_of(dict(completion_tokens=None)), (None, None))
 
     def test_agentic_loop_reports_efficiency_separately(self):
-        rows = [_row("t1", True, efficiency=0.5, input_tokens=1000, tool_calls=4,
-                     failed_calls=0, turns=3, malformed_args=0, unknown_tools=0,
-                     stop_reason="finished", par_calls=2),
-                _row("t1", False, sample=1, efficiency=None, input_tokens=900,
-                     tool_calls=6, failed_calls=1, turns=5, malformed_args=0,
-                     unknown_tools=0, stop_reason="finished", par_calls=2)]
+        rows = [
+            _row(
+                "t1",
+                True,
+                efficiency=0.5,
+                input_tokens=1000,
+                tool_calls=4,
+                failed_calls=0,
+                turns=3,
+                malformed_args=0,
+                unknown_tools=0,
+                stop_reason="finished",
+                par_calls=2,
+            ),
+            _row(
+                "t1",
+                False,
+                sample=1,
+                efficiency=None,
+                input_tokens=900,
+                tool_calls=6,
+                failed_calls=1,
+                turns=5,
+                malformed_args=0,
+                unknown_tools=0,
+                stop_reason="finished",
+                par_calls=2,
+            ),
+        ]
         s = loop.summarize(rows, _cfg(2), 5.0, 1)
         self.assertEqual(s["solve_rate"], 0.5)
         self.assertEqual(s["efficiency"], 0.5)
@@ -110,14 +152,39 @@ class TestSummaryHeadline(unittest.TestCase):
         self.assertEqual(s["agent_score"], 0.25)
 
     def test_agentic_loop_counts_zero_turn_errors(self):
-        rows = [_row("t1", False, efficiency=None, input_tokens=0,
-                     completion_tokens=0, tool_calls=0, failed_calls=0, turns=0,
-                     malformed_args=0, unknown_tools=0, stop_reason="error",
-                     error="Not logged in", par_calls=2),
-                _row("t1", False, sample=1, efficiency=None, input_tokens=0,
-                     completion_tokens=0, tool_calls=0, failed_calls=0, turns=0,
-                     malformed_args=0, unknown_tools=0, stop_reason="error",
-                     error="EPERM", par_calls=2)]
+        rows = [
+            _row(
+                "t1",
+                False,
+                efficiency=None,
+                input_tokens=0,
+                completion_tokens=0,
+                tool_calls=0,
+                failed_calls=0,
+                turns=0,
+                malformed_args=0,
+                unknown_tools=0,
+                stop_reason="error",
+                error="Not logged in",
+                par_calls=2,
+            ),
+            _row(
+                "t1",
+                False,
+                sample=1,
+                efficiency=None,
+                input_tokens=0,
+                completion_tokens=0,
+                tool_calls=0,
+                failed_calls=0,
+                turns=0,
+                malformed_args=0,
+                unknown_tools=0,
+                stop_reason="error",
+                error="EPERM",
+                par_calls=2,
+            ),
+        ]
         s = loop.summarize(rows, _cfg(2), 1.0, 1)
         self.assertEqual(s["zero_turn_errors"], 2)
         self.assertEqual(s["errored"], 2)
@@ -128,7 +195,8 @@ class TestSummaryHeadline(unittest.TestCase):
         msg = mock.Mock(content="done", tool_calls=[])
         client = mock.Mock()
         client.chat.completions.create.return_value = mock.Mock(
-            usage=usage, choices=[mock.Mock(message=msg)])
+            usage=usage, choices=[mock.Mock(message=msg)]
+        )
         r = loop.run_task(client, _cfg(), task, 0, max_turns=1)
         self.assertEqual(r["input_tokens"], 120)
         self.assertEqual(r["completion_tokens"], 7)
@@ -160,28 +228,58 @@ class TestSummaryHeadline(unittest.TestCase):
 
 
 def _agentic_run(path, label, solve, eff, gens=24, cost=True, results=None):
-    s = dict(kind="agentic", pass_at_1=solve, mean_efficiency=eff,
-             agent_score=solve * eff, generations=gens, tasks=8,
-             config=dict(label=label, model="m", thinking=False, max_tokens=0,
-                         samples=3, concurrency=2, base_url="http://h/v1"),
-             by_task={"t1": solve}, by_difficulty={}, wall_seconds=10.0,
-             mean_tool_calls=5.0, mean_par_calls=4.0, mean_turns=6.0,
-             valid_call_rate=1.0, hit_turn_limit=0, mean_completion_tokens=10)
+    s = dict(
+        kind="agentic",
+        pass_at_1=solve,
+        mean_efficiency=eff,
+        agent_score=solve * eff,
+        generations=gens,
+        tasks=8,
+        config=dict(
+            label=label,
+            model="m",
+            thinking=False,
+            max_tokens=0,
+            samples=3,
+            concurrency=2,
+            base_url="http://h/v1",
+        ),
+        by_task={"t1": solve},
+        by_difficulty={},
+        wall_seconds=10.0,
+        mean_tool_calls=5.0,
+        mean_par_calls=4.0,
+        mean_turns=6.0,
+        valid_call_rate=1.0,
+        hit_turn_limit=0,
+        mean_completion_tokens=10,
+    )
     if cost:
-        s["cost"] = dict(generations=gens, tokens_reported=gens, input_tokens=5000.0,
-                         output_tokens=300.0, seconds=12.5)
-        s["cost_by_task"] = {"t1": dict(samples=3, tokens_reported=3, input_tokens=5000.0,
-                                        output_tokens=300.0, seconds=12.5)}
+        s["cost"] = dict(
+            generations=gens,
+            tokens_reported=gens,
+            input_tokens=5000.0,
+            output_tokens=300.0,
+            seconds=12.5,
+        )
+        s["cost_by_task"] = {
+            "t1": dict(
+                samples=3, tokens_reported=3, input_tokens=5000.0, output_tokens=300.0, seconds=12.5
+            )
+        }
     return dict(summary=s, results=results or [], _path=path)
 
 
 class TestReport(unittest.TestCase):
     def test_headline_shows_solve_rate_and_efficiency_separately(self):
-        md = report.build([_agentic_run("a.json", "a", 0.75, 0.4),
-                           _agentic_run("b.json", "b", 0.5, 1.0)], title="t")
+        md = report.build(
+            [_agentic_run("a.json", "a", 0.75, 0.4), _agentic_run("b.json", "b", 0.5, 1.0)],
+            title="t",
+        )
         head = md.split("## Headline")[1].split("## Results")[0]
-        self.assertIn("| Run | Solve rate (95% CI) | Efficiency | Tokens per task "
-                      "| Time per task |", head)
+        self.assertIn(
+            "| Run | Solve rate (95% CI) | Efficiency | Tokens per task | Time per task |", head
+        )
         ci = stats.rate_interval(0.75, 24)
         self.assertIn(f"75.0 % ({ci[0] * 100:.0f}–{ci[1] * 100:.0f})", head)
         self.assertIn("| 40.0 % |", head)
@@ -198,10 +296,10 @@ class TestReport(unittest.TestCase):
 
     def test_unreported_tokens_say_so_and_skip_the_chart(self):
         r = _agentic_run("a.json", "a", 0.75, 0.4)
-        r["summary"]["cost"].update(tokens_reported=0, input_tokens=None,
-                                    output_tokens=None)
-        r["summary"]["cost_by_task"]["t1"].update(tokens_reported=0, input_tokens=None,
-                                                  output_tokens=None)
+        r["summary"]["cost"].update(tokens_reported=0, input_tokens=None, output_tokens=None)
+        r["summary"]["cost_by_task"]["t1"].update(
+            tokens_reported=0, input_tokens=None, output_tokens=None
+        )
         md = report.build([r], title="t")
         self.assertIn("not reported", md.split("## Headline")[1].split("## Results")[0])
         self.assertIn("| `t1` | not reported · 12.5 s |", md)
@@ -209,22 +307,39 @@ class TestReport(unittest.TestCase):
         self.assertNotIn("tokens per task (in + out)", md)
 
     def test_old_file_rebuilds_cost_from_its_results(self):
-        rows = [dict(task="t1", difficulty="easy", sample=i, passed=True,
-                     input_tokens=1000, completion_tokens=100, elapsed=4.0)
-                for i in range(2)]
+        rows = [
+            dict(
+                task="t1",
+                difficulty="easy",
+                sample=i,
+                passed=True,
+                input_tokens=1000,
+                completion_tokens=100,
+                elapsed=4.0,
+            )
+            for i in range(2)
+        ]
         old = _agentic_run("old.json", "old", 1.0, 1.0, gens=2, cost=False, results=rows)
         before = json.dumps(old, sort_keys=True)
         md = report.build([old], title="t")
         self.assertIn("1,000 in / 100 out", md)
         self.assertIn("| `t1` | 1,000 / 100 · 4.0 s |", md)
-        self.assertEqual(json.dumps(old, sort_keys=True), before)   # not mutated
+        self.assertEqual(json.dumps(old, sort_keys=True), before)  # not mutated
 
     def test_tokens_chart_needs_both_sides_on_every_row(self):
         new = _agentic_run("h.json", "h", 1.0, 1.0)
         md = report.build([new], title="t")
         self.assertIn("tokens per task (in + out)", md)
-        rows = [dict(task="t1", difficulty="easy", sample=0, passed=True,
-                     completion_tokens=1300, elapsed=4.0)]      # old loop: no input
+        rows = [
+            dict(
+                task="t1",
+                difficulty="easy",
+                sample=0,
+                passed=True,
+                completion_tokens=1300,
+                elapsed=4.0,
+            )
+        ]  # old loop: no input
         old = _agentic_run("o.json", "o", 1.0, 1.0, gens=1, cost=False, results=rows)
         md = report.build([new, old], title="t")
         self.assertIn("— in / 1,300 out", md)
@@ -240,12 +355,24 @@ class TestReport(unittest.TestCase):
         self.assertNotIn("(CI n/a)", md)
 
     def test_all_zero_turn_error_file_is_flagged_invalid(self):
-        rows = [_row("t1", False, sample=i, input_tokens=0, completion_tokens=0,
-                     elapsed=0.2, stop_reason="error", turns=0, tool_calls=0,
-                     error="Not logged in")
-                for i in range(2)]
-        run = _agentic_run("bad.json", "claude-code opus think-OFF", 0.0, 0.0,
-                           gens=2, cost=False, results=rows)
+        rows = [
+            _row(
+                "t1",
+                False,
+                sample=i,
+                input_tokens=0,
+                completion_tokens=0,
+                elapsed=0.2,
+                stop_reason="error",
+                turns=0,
+                tool_calls=0,
+                error="Not logged in",
+            )
+            for i in range(2)
+        ]
+        run = _agentic_run(
+            "bad.json", "claude-code opus think-OFF", 0.0, 0.0, gens=2, cost=False, results=rows
+        )
         md = report.build([run], title="t")
         self.assertIn("**Invalid result files.**", md)
         self.assertIn("claude-code opus think-OFF", md)
@@ -253,19 +380,40 @@ class TestReport(unittest.TestCase):
         self.assertIn("not a model score", md)
 
     def test_partial_zero_turn_errors_are_not_invalid_whole_files(self):
-        rows = [_row("t1", False, sample=0, input_tokens=0, completion_tokens=0,
-                     elapsed=0.2, stop_reason="error", turns=0, tool_calls=0,
-                     error="EPERM"),
-                _row("t1", True, sample=1, input_tokens=10, completion_tokens=2,
-                     elapsed=1.0, stop_reason="finished", turns=1, tool_calls=1)]
-        run = _agentic_run("mixed.json", "mixed", 0.5, 1.0,
-                           gens=2, cost=False, results=rows)
+        rows = [
+            _row(
+                "t1",
+                False,
+                sample=0,
+                input_tokens=0,
+                completion_tokens=0,
+                elapsed=0.2,
+                stop_reason="error",
+                turns=0,
+                tool_calls=0,
+                error="EPERM",
+            ),
+            _row(
+                "t1",
+                True,
+                sample=1,
+                input_tokens=10,
+                completion_tokens=2,
+                elapsed=1.0,
+                stop_reason="finished",
+                turns=1,
+                tool_calls=1,
+            ),
+        ]
+        run = _agentic_run("mixed.json", "mixed", 0.5, 1.0, gens=2, cost=False, results=rows)
         md = report.build([run], title="t")
         self.assertNotIn("**Invalid result files.**", md)
 
     def test_caveats_quote_intervals_not_a_fixed_rule(self):
-        md = report.build([_agentic_run("a.json", "a", 0.75, 0.4),
-                           _agentic_run("b.json", "b", 0.5, 1.0)], title="t")
+        md = report.build(
+            [_agentic_run("a.json", "a", 0.75, 0.4), _agentic_run("b.json", "b", 0.5, 1.0)],
+            title="t",
+        )
         caveats = md.split("## Caveats")[1]
         self.assertIn("95% Wilson interval", caveats)
         self.assertIn("Newcombe", caveats)
@@ -277,8 +425,9 @@ class TestReport(unittest.TestCase):
         b = _agentic_run("a.1.json", "a", 0.5, 1.0, gens=3)
         for r in (a, b):
             r["summary"]["suite_hash"] = "h" * 64
-        b["summary"]["cost_by_task"]["t1"].update(tokens_reported=1, input_tokens=1000.0,
-                                                  seconds=2.5)
+        b["summary"]["cost_by_task"]["t1"].update(
+            tokens_reported=1, input_tokens=1000.0, seconds=2.5
+        )
         s = report.pool(report.group_runs([a, b])[0])["summary"]
         t1 = s["cost_by_task"]["t1"]
         self.assertEqual(t1["samples"], 6)
@@ -322,11 +471,13 @@ class TestCli(unittest.TestCase):
         self.assertIn("efficiency             40.0 %", lines)
         self.assertIn("5,000 in / 300 out", lines)
         self.assertIn("time / task            12.5 s", lines)
-        s["cost"] = dict(generations=24, tokens_reported=0, input_tokens=None,
-                         output_tokens=None, seconds=1.0)
+        s["cost"] = dict(
+            generations=24, tokens_reported=0, input_tokens=None, output_tokens=None, seconds=1.0
+        )
         self.assertIn("not reported", "\n".join(cli._headline_lines(s)))
-        s["cost"] = dict(generations=24, tokens_reported=24, input_tokens=None,
-                         output_tokens=50.0, seconds=1.0)
+        s["cost"] = dict(
+            generations=24, tokens_reported=24, input_tokens=None, output_tokens=50.0, seconds=1.0
+        )
         self.assertIn("— in / 50 out", "\n".join(cli._headline_lines(s)))
 
 

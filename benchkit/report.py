@@ -4,6 +4,7 @@ The report is the deliverable: a table of every run, charts for accuracy and
 cost, a per-task diff between the two most interesting runs, and the caveats
 that keep the numbers honest.
 """
+
 import json
 import os
 
@@ -38,8 +39,7 @@ def with_cost(run):
     s = run["summary"]
     if "cost_by_task" in s and "cost" in s:
         return run
-    rows = [r for r in (run.get("results") or [])
-            if isinstance(r, dict) and "task" in r]
+    rows = [r for r in (run.get("results") or []) if isinstance(r, dict) and "task" in r]
     if not rows:
         return run
     s = dict(s, cost=runner.cost_summary(rows), cost_by_task=runner.cost_by_task(rows))
@@ -82,13 +82,29 @@ def _rank_value(s):
 
 
 #: summary counters that add up across re-runs
-_SUMMED = ("generations", "truncated", "errored", "zero_turn_errors", "total_tool_calls",
-           "malformed_args", "unknown_tools", "hit_turn_limit", "stalled_no_tool_call",
-           "total_input_tokens")
+_SUMMED = (
+    "generations",
+    "truncated",
+    "errored",
+    "zero_turn_errors",
+    "total_tool_calls",
+    "malformed_args",
+    "unknown_tools",
+    "hit_turn_limit",
+    "stalled_no_tool_call",
+    "total_input_tokens",
+)
 #: per-generation means, pooled weighted by each re-run's generation count
-_PER_GENERATION = ("mean_completion_tokens", "mean_tok_s", "mean_ttft", "mean_turns",
-                   "mean_tool_calls", "mean_par_calls", "mean_input_tokens",
-                   "mean_reasoning_tokens")
+_PER_GENERATION = (
+    "mean_completion_tokens",
+    "mean_tok_s",
+    "mean_ttft",
+    "mean_turns",
+    "mean_tool_calls",
+    "mean_par_calls",
+    "mean_input_tokens",
+    "mean_reasoning_tokens",
+)
 #: per-suite-execution figures: a pooled row reports the mean re-run
 _PER_RUN = ("wall_seconds", "aggregate_tok_s")
 
@@ -110,9 +126,19 @@ def _group_key(run):
     cfg = s.get("config") or {}
     st = _setup_of(run)
     extra = json.dumps(cfg.get("extra") or {}, sort_keys=True, default=str)
-    return (_label(run), h, s.get("kind"), st["harness"], st["thinking"],
-            st["config"], st["model"], cfg.get("max_tokens"),
-            cfg.get("temperature"), extra, _endpoint(s))
+    return (
+        _label(run),
+        h,
+        s.get("kind"),
+        st["harness"],
+        st["thinking"],
+        st["config"],
+        st["model"],
+        cfg.get("max_tokens"),
+        cfg.get("temperature"),
+        extra,
+        _endpoint(s),
+    )
 
 
 def group_runs(runs):
@@ -133,8 +159,9 @@ def group_runs(runs):
             continue
         if key is not None:
             index[key] = len(groups)
-        groups.append(dict(key=key, label=_label(r),
-                           suite_hash=r["summary"].get("suite_hash"), members=[r]))
+        groups.append(
+            dict(key=key, label=_label(r), suite_hash=r["summary"].get("suite_hash"), members=[r])
+        )
     return groups
 
 
@@ -149,9 +176,13 @@ def zero_turn_errors(run):
     if recorded is not None:
         return recorded
     return sum(
-        1 for r in (run.get("results") or [])
-        if isinstance(r, dict) and r.get("stop_reason") == "error"
-        and not (r.get("turns") or 0) and not (r.get("tool_calls") or 0))
+        1
+        for r in (run.get("results") or [])
+        if isinstance(r, dict)
+        and r.get("stop_reason") == "error"
+        and not (r.get("turns") or 0)
+        and not (r.get("tool_calls") or 0)
+    )
 
 
 def invalid_zero_turn(run):
@@ -170,8 +201,7 @@ def unhashed_label_collisions(runs):
 
 
 def _weighted(members, key, weights):
-    pairs = [(m[key], w) for m, w in zip(members, weights)
-             if m.get(key) is not None and w]
+    pairs = [(m[key], w) for m, w in zip(members, weights) if m.get(key) is not None and w]
     total = sum(w for _, w in pairs)
     return sum(v * w for v, w in pairs) / total if total else None
 
@@ -190,10 +220,14 @@ def _pool_cost(costs, count_key):
         if any(r and c.get(key) is None for c, r in zip(costs, reported)):
             return None
         return _weighted(costs, key, reported)
-    return {count_key: sum(counts), "tokens_reported": sum(reported),
-            "input_tokens": side("input_tokens"),
-            "output_tokens": side("output_tokens"),
-            "seconds": _weighted(costs, "seconds", counts)}
+
+    return {
+        count_key: sum(counts),
+        "tokens_reported": sum(reported),
+        "input_tokens": side("input_tokens"),
+        "output_tokens": side("output_tokens"),
+        "seconds": _weighted(costs, "seconds", counts),
+    }
 
 
 def pool(group):
@@ -215,8 +249,11 @@ def pool(group):
     samples = [(s.get("config") or {}).get("samples") or 0 for s in S]
     first = S[0]
 
-    pooled = {k: first[k] for k in ("kind", "tasks", "suite_hash", "schema_version",
-                                    "harness") if k in first}
+    pooled = {
+        k: first[k]
+        for k in ("kind", "tasks", "suite_hash", "schema_version", "harness")
+        if k in first
+    }
     pooled["config"] = dict(first["config"], samples=sum(samples) or None)
     for k in _SUMMED:
         if any(k in s for s in S):
@@ -236,23 +273,28 @@ def pool(group):
     pooled["pass_at_1"] = _weighted(S, "pass_at_1", gens) or 0.0
 
     tasks = sorted({t for s in S for t in (s.get("by_task") or {})})
-    pooled["by_task"] = {t: _weighted([s.get("by_task") or {} for s in S], t, samples)
-                         for t in tasks}
+    pooled["by_task"] = {
+        t: _weighted([s.get("by_task") or {} for s in S], t, samples) for t in tasks
+    }
     pooled["by_difficulty"] = {
         d: _weighted([s.get("by_difficulty") or {} for s in S], d, gens)
-        for d in ("easy", "medium", "hard")}
+        for d in ("easy", "medium", "hard")
+    }
 
     if "valid_call_rate" in first:
         pooled["valid_call_rate"] = _weighted(
-            S, "valid_call_rate", [s.get("total_tool_calls") or 0 for s in S])
+            S, "valid_call_rate", [s.get("total_tool_calls") or 0 for s in S]
+        )
     if "mean_efficiency" in first:
         # efficiency is averaged over solved generations only
         solved = [(s.get("pass_at_1") or 0) * g for s, g in zip(S, gens)]
         pooled["mean_efficiency"] = _weighted(S, "mean_efficiency", solved)
     if "agent_score" in first:
-        pooled["agent_score"] = (None if any(s.get("agent_score") is None for s in S)
-                                 else pooled["pass_at_1"]
-                                 * (pooled.get("mean_efficiency") or 0.0))
+        pooled["agent_score"] = (
+            None
+            if any(s.get("agent_score") is None for s in S)
+            else pooled["pass_at_1"] * (pooled.get("mean_efficiency") or 0.0)
+        )
 
     # the separate headline numbers (#86/#87), recomputed over every sample
     pooled["solve_rate"] = pooled["pass_at_1"]
@@ -267,20 +309,24 @@ def pool(group):
         cost_tasks = sorted({t for s in S for t in (s.get("cost_by_task") or {})})
         pooled["cost_by_task"] = {
             t: _pool_cost([(s.get("cost_by_task") or {}).get(t) for s in S], "samples")
-            for t in cost_tasks}
+            for t in cost_tasks
+        }
 
     # solve rate ranks, so it is what each re-run is quoted on
-    return dict(summary=pooled, _path=members[0]["_path"],
-                _members=[m["_path"] for m in members],
-                _member_metric="pass_at_1",
-                _member_scores=[s.get("pass_at_1") or 0.0 for s in S])
+    return dict(
+        summary=pooled,
+        _path=members[0]["_path"],
+        _members=[m["_path"] for m in members],
+        _member_metric="pass_at_1",
+        _member_scores=[s.get("pass_at_1") or 0.0 for s in S],
+    )
 
 
 def _label(run):
     cfg = run["summary"]["config"]
     if cfg.get("label"):
         return cfg["label"]
-    return f"{cfg['model']} think-{'ON' if cfg['thinking'] else 'OFF'} {cfg['max_tokens']//1000}k"
+    return f"{cfg['model']} think-{'ON' if cfg['thinking'] else 'OFF'} {cfg['max_tokens'] // 1000}k"
 
 
 def _short(run, label, harness=False, extra_keys=()):
@@ -316,8 +362,7 @@ def _run_short(runs, labels):
     harness = len({_setup_of(r)["harness"] for r in runs}) > 1
     extras = [r["summary"]["config"].get("extra") or {} for r in runs]
     keys = sorted({k for e in extras for k in e})
-    varying = [k for k in keys
-               if len({json.dumps(e.get(k), default=str) for e in extras}) > 1]
+    varying = [k for k in keys if len({json.dumps(e.get(k), default=str) for e in extras}) > 1]
     return _dedupe([_short(r, line, harness, varying) for r, line in zip(runs, labels)])
 
 
@@ -349,11 +394,13 @@ def _chart(title, y_label, categories, values, y_max=None, kind="bar"):
         y_max = mx * 1.15 if mx else 1
     cats = ", ".join(f'"{c}"' for c in categories)
     vals = ", ".join(f"{v:.4g}" for v in values)
-    return (f"```mermaid\n{BAR}\n"
-            f'    title "{title}"\n'
-            f"    x-axis [{cats}]\n"
-            f'    y-axis "{y_label}" 0 --> {y_max:.4g}\n'
-            f"    {kind} [{vals}]\n```\n")
+    return (
+        f"```mermaid\n{BAR}\n"
+        f'    title "{title}"\n'
+        f"    x-axis [{cats}]\n"
+        f'    y-axis "{y_label}" 0 --> {y_max:.4g}\n'
+        f"    {kind} [{vals}]\n```\n"
+    )
 
 
 def _setup_of(run):
@@ -370,8 +417,7 @@ def _setup_of(run):
     # not "name" -- reading the wrong key here would file every legacy harness
     # run under the built-in loop and rank three harnesses inside one block.
     block = s.get("harness") or {}
-    harness = cfg.get("harness") or block.get("harness") or block.get("name") \
-        or BUILTIN_HARNESS
+    harness = cfg.get("harness") or block.get("harness") or block.get("name") or BUILTIN_HARNESS
     return dict(
         harness=harness,
         thinking=bool(cfg.get("thinking")),
@@ -408,8 +454,7 @@ def _setup_short(runs):
         st = _setup_of(r)
         harness = "builtin" if st["harness"] == BUILTIN_HARNESS else st["harness"]
         cfg = st["config"]
-        cfg = "active" if cfg.startswith("(active") else (
-            "?" if cfg == "not recorded" else cfg)
+        cfg = "active" if cfg.startswith("(active") else ("?" if cfg == "not recorded" else cfg)
         out.append(f"{harness[:7]} {cfg[:8]} {'ON' if st['thinking'] else 'OFF'}")
     # a chart axis reading "opencod cfg-a OFF" twice names neither run
     return _dedupe(out)
@@ -454,19 +499,27 @@ def margin_verdict(best, runner_up):
     p1, p2 = best.get("pass_at_1") or 0, runner_up.get("pass_at_1") or 0
     d = stats.newcombe(p1, generations(best), p2, generations(runner_up))
     if d is None:
-        return ("No confidence interval is available — a row does not record how "
-                "many generations it ran — so this margin cannot be told from noise.")
+        return (
+            "No confidence interval is available — a row does not record how "
+            "many generations it ran — so this margin cannot be told from noise."
+        )
     span = f"[{_pts(d[0])}, {_pts(d[1])}] points"
     if p1 == p2:
-        return (f"Solve rates are equal (interval of the difference {span}); only "
-                "efficiency separates them, and that is **a tie on solving** — "
-                "re-run with more samples before acting on it.")
+        return (
+            f"Solve rates are equal (interval of the difference {span}); only "
+            "efficiency separates them, and that is **a tie on solving** — "
+            "re-run with more samples before acting on it."
+        )
     if d[0] <= 0:
-        return (f"The 95% interval of that difference is {span} and includes zero: "
-                "**inside the noise** — treat it as a tie and re-run with more "
-                "samples before acting on it.")
-    return (f"The 95% interval of that difference is {span} and excludes zero, "
-            "so it **clears the noise**.")
+        return (
+            f"The 95% interval of that difference is {span} and includes zero: "
+            "**inside the noise** — treat it as a tie and re-run with more "
+            "samples before acting on it."
+        )
+    return (
+        f"The 95% interval of that difference is {span} and excludes zero, "
+        "so it **clears the noise**."
+    )
 
 
 def rank_setups(runs, labels):
@@ -486,38 +539,48 @@ def rank_setups(runs, labels):
     blocks = _blocks(runs)
 
     out = ["## Ranked setups\n"]
-    out.append("A setup is the serving config, the harness and the thinking mode "
-               "together. Scores are ranked **within** one harness and one thinking "
-               "mode and nowhere else: identical weights score materially "
-               "differently through different harnesses — see the harness-spread "
-               "campaign in `results/` — and thinking and non-thinking are two "
-               "products, not two candidates. There is deliberately no single "
-               "cross-harness winner below. Solve rate ranks; efficiency is shown "
-               "beside it and only breaks exact ties.\n")
+    out.append(
+        "A setup is the serving config, the harness and the thinking mode "
+        "together. Scores are ranked **within** one harness and one thinking "
+        "mode and nowhere else: identical weights score materially "
+        "differently through different harnesses — see the harness-spread "
+        "campaign in `results/` — and thinking and non-thinking are two "
+        "products, not two candidates. There is deliberately no single "
+        "cross-harness winner below. Solve rate ranks; efficiency is shown "
+        "beside it and only breaks exact ties.\n"
+    )
 
     for (harness, thinking), idx in blocks.items():
         ranked = sorted(idx, key=lambda i: tuple(-v for v in _rank_value(S[i])))
         out.append(f"### {harness} · thinking {'ON' if thinking else 'OFF'}\n")
-        out.append("| Rank | Serving config | Model | Solved (95% CI) | Efficiency "
-                   "| Samples |\n|---|---|---|---|---|---|")
+        out.append(
+            "| Rank | Serving config | Model | Solved (95% CI) | Efficiency "
+            "| Samples |\n|---|---|---|---|---|---|"
+        )
         for rank, i in enumerate(ranked, 1):
             st = setups[i]
             cell = f"**{_ci_cell(S[i])}**" if rank == 1 else _ci_cell(S[i])
             name = f"**{labels[i]}**" if rank == 1 else labels[i]
             samples = st["samples"] if st["samples"] is not None else "not recorded"
-            out.append(f"| {rank} | `{st['config']}` | {st['model']} — {name} "
-                       f"| {cell} | {_fmt(efficiency(S[i]), pct=True)} | {samples} |")
+            out.append(
+                f"| {rank} | `{st['config']}` | {st['model']} — {name} "
+                f"| {cell} | {_fmt(efficiency(S[i]), pct=True)} | {samples} |"
+            )
         out.append("")
         best = ranked[0]
         if len(ranked) == 1:
-            out.append(f"**Winner: {labels[best]}** — the only setup in this block, "
-                       "so this is a measurement, not a comparison.\n")
+            out.append(
+                f"**Winner: {labels[best]}** — the only setup in this block, "
+                "so this is a measurement, not a comparison.\n"
+            )
             continue
         runner_up = ranked[1]
         pb, pr = (S[best].get("pass_at_1") or 0) * 100, (S[runner_up].get("pass_at_1") or 0) * 100
-        verdict = (f"**Winner: {labels[best]}** — solved {pb:.1f} % against "
-                   f"{pr:.1f} % for {labels[runner_up]}, "
-                   f"a margin of {pb - pr:.1f} points. ")
+        verdict = (
+            f"**Winner: {labels[best]}** — solved {pb:.1f} % against "
+            f"{pr:.1f} % for {labels[runner_up]}, "
+            f"a margin of {pb - pr:.1f} points. "
+        )
         out.append(verdict + margin_verdict(S[best], S[runner_up]) + "\n")
     return "\n".join(out)
 
@@ -531,8 +594,7 @@ def _shared(values, short, fmt=str):
     vals = list(values)
     if all(v == vals[0] for v in vals):
         return fmt(vals[0]), True
-    return ("mixed — " + ", ".join(f"{fmt(v)} ({short[i]})"
-                                   for i, v in enumerate(vals)), False)
+    return ("mixed — " + ", ".join(f"{fmt(v)} ({short[i]})" for i, v in enumerate(vals)), False)
 
 
 def _endpoint(s):
@@ -582,19 +644,26 @@ def _setup_section(S, short):
         out.append(f"| Samples per task | {samples} |")
     out.append(f"| Concurrency | {conc} |")
     if agentic:
-        out.append("| Metric | solve rate (predicate over the final workspace), with a "
-                   "95% Wilson interval; efficiency reported separately |\n")
+        out.append(
+            "| Metric | solve rate (predicate over the final workspace), with a "
+            "95% Wilson interval; efficiency reported separately |\n"
+        )
     elif s1:
-        out.append("| Metric | accuracy over exact-match answers on typed decision "
-                   "questions, with a 95% Wilson interval |\n")
+        out.append(
+            "| Metric | accuracy over exact-match answers on typed decision "
+            "questions, with a 95% Wilson interval |\n"
+        )
     else:
-        out.append("| Metric | pass@1 over hidden executable unit tests, with a 95% "
-                   "Wilson interval |\n")
+        out.append(
+            "| Metric | pass@1 over hidden executable unit tests, with a 95% Wilson interval |\n"
+        )
     if not (conc_same and samples_same):
-        out.append("<sub>The runs above were **not** all collected under the same settings. "
-                   "Solve rate and tool-call counts are unaffected, but wall-clock is not "
-                   "comparable across rows that differ in concurrency, and scores from "
-                   "different sample counts carry wider or narrower intervals.</sub>\n")
+        out.append(
+            "<sub>The runs above were **not** all collected under the same settings. "
+            "Solve rate and tool-call counts are unaffected, but wall-clock is not "
+            "comparable across rows that differ in concurrency, and scores from "
+            "different sample counts carry wider or narrower intervals.</sub>\n"
+        )
     return out, samples, samples_same
 
 
@@ -604,8 +673,10 @@ def _tokens_cell(cost):
         return "not recorded"
     if not cost.get("tokens_reported"):
         return "not reported"
-    cell = f"{_fmt(cost.get('input_tokens'), digits=0)} in / " \
-           f"{_fmt(cost.get('output_tokens'), digits=0)} out"
+    cell = (
+        f"{_fmt(cost.get('input_tokens'), digits=0)} in / "
+        f"{_fmt(cost.get('output_tokens'), digits=0)} out"
+    )
     total = cost.get("generations", cost.get("samples"))
     if total and cost["tokens_reported"] < total:
         cell += f" ({cost['tokens_reported']}/{total} reported)"
@@ -622,29 +693,40 @@ def _headline_section(S, labels, agentic):
     """Solve rate and efficiency as separate headline numbers, plus their cost (#86)."""
     out = ["## Headline\n"]
     if agentic:
-        out.append("| Run | Solve rate (95% CI) | Efficiency | Tokens per task "
-                   "| Time per task |\n|---|---|---|---|---|")
+        out.append(
+            "| Run | Solve rate (95% CI) | Efficiency | Tokens per task "
+            "| Time per task |\n|---|---|---|---|---|"
+        )
     else:
-        out.append(f"| Run | {_rate_name(S)} (95% CI) | Tokens per task "
-                   "| Time per task |\n|---|---|---|---|---|")
+        out.append(
+            f"| Run | {_rate_name(S)} (95% CI) | Tokens per task "
+            "| Time per task |\n|---|---|---|---|---|"
+        )
     for s, label in zip(S, labels):
         cost = s.get("cost")
         eff = f" | {_fmt(efficiency(s), pct=True)}" if agentic else ""
-        out.append(f"| {label} | {_ci_cell(s)}{eff} | {_tokens_cell(cost)} "
-                   f"| {_seconds_cell(cost)} |")
+        out.append(
+            f"| {label} | {_ci_cell(s)}{eff} | {_tokens_cell(cost)} | {_seconds_cell(cost)} |"
+        )
     out.append("")
     notes = ["The bracket is the 95% Wilson interval of the solve rate, in points."]
     if agentic:
-        notes.append("*Efficiency* = par tool calls / calls actually used, capped at 1, "
-                     "on solved tasks only. It is reported beside the solve rate and "
-                     "never multiplied into it: par comes from an oracle and harnesses "
-                     "count calls differently, so it measures style as much as skill.")
-    notes.append("*Tokens* and *time* are the mean per task attempt (input and output "
-                 "tokens as the endpoint or harness reported them; wall-clock seconds).")
+        notes.append(
+            "*Efficiency* = par tool calls / calls actually used, capped at 1, "
+            "on solved tasks only. It is reported beside the solve rate and "
+            "never multiplied into it: par comes from an oracle and harnesses "
+            "count calls differently, so it measures style as much as skill."
+        )
+    notes.append(
+        "*Tokens* and *time* are the mean per task attempt (input and output "
+        "tokens as the endpoint or harness reported them; wall-clock seconds)."
+    )
     if any((s.get("cost") or {}).get("tokens_reported") == 0 for s in S):
-        notes.append("*not reported* = no usage was reported for those runs (a harness "
-                     "that emits none, or a backend that drops it); recorded as null, "
-                     "never as 0.")
+        notes.append(
+            "*not reported* = no usage was reported for those runs (a harness "
+            "that emits none, or a backend that drops it); recorded as null, "
+            "never as 0."
+        )
     out.append("<sub>" + " ".join(notes) + "</sub>\n")
     return out
 
@@ -652,8 +734,7 @@ def _headline_section(S, labels, agentic):
 def _leaders(S, runs, setups):
     """Which rows the results table bolds: each block's leader in a sweep."""
     if setups:
-        return {max(idx, key=lambda i: _rank_value(S[i]))
-                for idx in _blocks(runs).values()}
+        return {max(idx, key=lambda i: _rank_value(S[i])) for idx in _blocks(runs).values()}
     return {max(range(len(S)), key=lambda i: _rank_value(S[i]))}
 
 
@@ -666,53 +747,69 @@ def _results_section(runs, S, labels, setups):
     leaders = _leaders(S, runs, setups)
     out = ["## Results\n"]
     if agentic:
-        out.append("| Run | Solved | Efficiency | easy | medium | hard | Mean turns "
-                   "| Mean calls | Par | Valid calls | Turn-limit | Wall"
-                   + (" | Agent score |" if scored else " |") + "\n"
-                   + "|---" * (13 if scored else 12) + "|")
+        out.append(
+            "| Run | Solved | Efficiency | easy | medium | hard | Mean turns "
+            "| Mean calls | Par | Valid calls | Turn-limit | Wall"
+            + (" | Agent score |" if scored else " |")
+            + "\n"
+            + "|---" * (13 if scored else 12)
+            + "|"
+        )
     else:
-        out.append(f"| Run | {_rate_name(S)} | easy | medium | hard | Wall "
-                   "| Mean out tok | Truncated | tok/s |\n"
-                   "|---|---|---|---|---|---|---|---|---|")
+        out.append(
+            f"| Run | {_rate_name(S)} | easy | medium | hard | Wall "
+            "| Mean out tok | Truncated | tok/s |\n"
+            "|---|---|---|---|---|---|---|---|---|"
+        )
     for i, s in enumerate(S):
         d = s.get("by_difficulty") or {}
         name = f"**{labels[i]}**" if i in leaders else labels[i]
         solved = _fmt(s["pass_at_1"], pct=True)
         solved = f"**{solved}**" if i in leaders else solved
         if agentic:
-            row = (f"| {name} | {solved} | {_fmt(efficiency(s), pct=True)} "
-                   f"| {_fmt(d.get('easy'), pct=True)} "
-                   f"| {_fmt(d.get('medium'), pct=True)} | {_fmt(d.get('hard'), pct=True)} "
-                   f"| {_fmt(s.get('mean_turns'))} | {_fmt(s.get('mean_tool_calls'))} "
-                   f"| {_fmt(s.get('mean_par_calls'))} "
-                   f"| {_fmt(s.get('valid_call_rate'), pct=True)} | {s.get('hit_turn_limit')} "
-                   f"| {_fmt(s.get('wall_seconds'), digits=0)} s |")
+            row = (
+                f"| {name} | {solved} | {_fmt(efficiency(s), pct=True)} "
+                f"| {_fmt(d.get('easy'), pct=True)} "
+                f"| {_fmt(d.get('medium'), pct=True)} | {_fmt(d.get('hard'), pct=True)} "
+                f"| {_fmt(s.get('mean_turns'))} | {_fmt(s.get('mean_tool_calls'))} "
+                f"| {_fmt(s.get('mean_par_calls'))} "
+                f"| {_fmt(s.get('valid_call_rate'), pct=True)} | {s.get('hit_turn_limit')} "
+                f"| {_fmt(s.get('wall_seconds'), digits=0)} s |"
+            )
             if scored:
                 row += f" {s['agent_score'] * 100:.1f} |"
             out.append(row)
         else:
-            out.append(f"| {name} | {solved} "
-                       f"| {_fmt(d.get('easy'), pct=True)} "
-                       f"| {_fmt(d.get('medium'), pct=True)} | {_fmt(d.get('hard'), pct=True)} " +
-                       f"| {_fmt(s.get('wall_seconds'), digits=0)} s "
-                       f"| {_fmt(s.get('mean_completion_tokens'), digits=0)} "
-                       f"| {s.get('truncated')} | {_fmt(s.get('mean_tok_s'))} |")
+            out.append(
+                f"| {name} | {solved} "
+                f"| {_fmt(d.get('easy'), pct=True)} "
+                f"| {_fmt(d.get('medium'), pct=True)} | {_fmt(d.get('hard'), pct=True)} "
+                + f"| {_fmt(s.get('wall_seconds'), digits=0)} s "
+                f"| {_fmt(s.get('mean_completion_tokens'), digits=0)} "
+                f"| {s.get('truncated')} | {_fmt(s.get('mean_tok_s'))} |"
+            )
     out.append("")
     if agentic:
-        note = ("<sub>*Solved* ranks the runs; *Efficiency* is reported beside it and "
-                "only breaks exact ties. *Par* is measured by running each task's "
-                "oracle, so it does not depend on the model. *Valid calls* = calls that "
-                "did not error. *Turn-limit* = runs abandoned without finishing.")
+        note = (
+            "<sub>*Solved* ranks the runs; *Efficiency* is reported beside it and "
+            "only breaks exact ties. *Par* is measured by running each task's "
+            "oracle, so it does not depend on the model. *Valid calls* = calls that "
+            "did not error. *Turn-limit* = runs abandoned without finishing."
+        )
         if scored:
-            note += (" *Agent score* = solved x efficiency, out of 100 — kept for "
-                     "comparison with earlier reports; it no longer ranks.")
+            note += (
+                " *Agent score* = solved x efficiency, out of 100 — kept for "
+                "comparison with earlier reports; it no longer ranks."
+            )
         out.append(note + "</sub>\n")
 
     if setups:
-        out.append("<sub>Bold marks the leader **within** its own harness and thinking "
-                   "mode — see *Ranked setups* below for the verdict. Rows from "
-                   "different harnesses are not comparable, and neither are the "
-                   "charts that follow.</sub>\n")
+        out.append(
+            "<sub>Bold marks the leader **within** its own harness and thinking "
+            "mode — see *Ranked setups* below for the verdict. Rows from "
+            "different harnesses are not comparable, and neither are the "
+            "charts that follow.</sub>\n"
+        )
         out.append(rank_setups(runs, labels))
     return out, agentic, scored
 
@@ -724,9 +821,11 @@ def _cost_section(S, labels):
     if not tasks:
         return []
     out = ["## Cost per task\n"]
-    out.append("<sub>Mean per attempt: input / output tokens, then wall-clock "
-               "seconds. *not reported* = no usage reported for that task; "
-               "*–* = the run has no cost record for it.</sub>\n")
+    out.append(
+        "<sub>Mean per attempt: input / output tokens, then wall-clock "
+        "seconds. *not reported* = no usage reported for that task; "
+        "*–* = the run has no cost record for it.</sub>\n"
+    )
     out.append("| Task | " + " | ".join(labels) + " |\n" + "|---" * (len(labels) + 1) + "|")
     for t in tasks:
         cells = []
@@ -735,9 +834,12 @@ def _cost_section(S, labels):
             if not c:
                 cells.append("–")
                 continue
-            tok = ("not reported" if not c.get("tokens_reported") else
-                   f"{_fmt(c.get('input_tokens'), digits=0)} / "
-                   f"{_fmt(c.get('output_tokens'), digits=0)}")
+            tok = (
+                "not reported"
+                if not c.get("tokens_reported")
+                else f"{_fmt(c.get('input_tokens'), digits=0)} / "
+                f"{_fmt(c.get('output_tokens'), digits=0)}"
+            )
             cells.append(f"{tok} · {_seconds_cell(c)}")
         out.append(f"| `{t}` | " + " | ".join(cells) + " |")
     out.append("")
@@ -777,8 +879,11 @@ def _compact(n):
 def _task_tokens(s):
     """Mean input + output tokens per task, or None if either side is missing."""
     c = s.get("cost") or {}
-    if not c.get("tokens_reported") or c.get("input_tokens") is None \
-            or c.get("output_tokens") is None:
+    if (
+        not c.get("tokens_reported")
+        or c.get("input_tokens") is None
+        or c.get("output_tokens") is None
+    ):
         return None
     return c["input_tokens"] + c["output_tokens"]
 
@@ -802,8 +907,11 @@ def _all_errored(s):
 
 def _glance_order(runs, S):
     """Scoreboard order: harness/thinking blocks, ranked only within each."""
-    return [i for idx in _blocks(runs).values()
-            for i in sorted(idx, key=lambda i: tuple(-v for v in _rank_value(S[i])))]
+    return [
+        i
+        for idx in _blocks(runs).values()
+        for i in sorted(idx, key=lambda i: tuple(-v for v in _rank_value(S[i])))
+    ]
 
 
 def _axis_labels(runs, S, short):
@@ -844,25 +952,31 @@ def _glance_section(runs, S, labels, short, agentic):
             rate += f" <sub>({ci[0] * 100:.0f}–{ci[1] * 100:.0f})</sub>"
         if s.get("errored"):
             rate += f" ⚠ {s['errored']}/{generations(s) or '?'} errored"
-        row = f"| {n} | {labels[i]} | {st['harness']} · {'ON' if st['thinking'] else 'OFF'} | {rate}"
+        row = (
+            f"| {n} | {labels[i]} | {st['harness']} · {'ON' if st['thinking'] else 'OFF'} | {rate}"
+        )
         if agentic:
             e = efficiency(s)
             row += f" | {_bar(e)} {_fmt(e, pct=True, digits=0)}" if e is not None else " | —"
-        row += (f" | {_bar(tok_bar[i])} {_compact(tokens[i])}" if tokens[i] is not None
-                else " | —")
-        row += (f" | {_bar(sec_bar[i])} {seconds[i]:,.0f} s" if seconds[i] is not None
-                else " | —")
+        row += f" | {_bar(tok_bar[i])} {_compact(tokens[i])}" if tokens[i] is not None else " | —"
+        row += f" | {_bar(sec_bar[i])} {seconds[i]:,.0f} s" if seconds[i] is not None else " | —"
         out.append(row + " |")
     out.append("")
-    notes = ["Solve-rate bars run 0–100 %, bracket = 95% interval.",
-             "Token and time bars are scaled to the costliest row — shorter is cheaper."]
+    notes = [
+        "Solve-rate bars run 0–100 %, bracket = 95% interval.",
+        "Token and time bars are scaled to the costliest row — shorter is cheaper.",
+    ]
     if len(blocks) > 1:
-        notes.append("Rows are sorted only **within** one harness and thinking mode; "
-                     "bars from different groups are side by side, not ranked.")
+        notes.append(
+            "Rows are sorted only **within** one harness and thinking mode; "
+            "bars from different groups are side by side, not ranked."
+        )
     if any(_all_errored(s) for s in S):
-        notes.append("⚠ *errored* = attempts that crashed before being scored; a run "
-                     "where every attempt errored measured the setup, not the model, "
-                     "and is left out of the scatter.")
+        notes.append(
+            "⚠ *errored* = attempts that crashed before being scored; a run "
+            "where every attempt errored measured the setup, not the model, "
+            "and is left out of the scatter."
+        )
     out.append("<sub>" + " ".join(notes) + "</sub>\n")
     out.extend(_scatter_section([S[i] for i in order]))
     return out
@@ -884,9 +998,13 @@ def _scatter(title, cost_label, S, costs):
         x = min(max(c / top, 0.04), 0.96)
         y = min(max(s.get("pass_at_1") or 0, 0.04), 0.96)
         points.setdefault((round(x, 2), round(y, 2)), []).append(str(n))
-    lines = ["```mermaid", "quadrantChart", f"    title {title}",
-             f"    x-axis Cheaper --> Costlier - max {cost_label(top)}",
-             f"    y-axis Lower {rate} --> Higher {rate}"]
+    lines = [
+        "```mermaid",
+        "quadrantChart",
+        f"    title {title}",
+        f"    x-axis Cheaper --> Costlier - max {cost_label(top)}",
+        f"    y-axis Lower {rate} --> Higher {rate}",
+    ]
     for (x, y), ns in points.items():
         lines.append(f"    {' '.join(ns)}: [{x:.2f}, {y:.2f}]")
     return "\n".join(lines) + "\n```\n"
@@ -899,18 +1017,25 @@ def _scatter_section(S):
     out = []
     live = [s for s in S if not _all_errored(s)]
     if all(_task_tokens(s) is not None for s in live) and max(_task_tokens(s) for s in live):
-        out.append(_scatter(f"{_rate_name(S)} vs tokens per task",
-                            lambda v: f"{_compact(v)} tok",
-                            S, [_task_tokens(s) for s in S]))
+        out.append(
+            _scatter(
+                f"{_rate_name(S)} vs tokens per task",
+                lambda v: f"{_compact(v)} tok",
+                S,
+                [_task_tokens(s) for s in S],
+            )
+        )
     seconds = [_task_seconds(s) for s in S]
-    if all(_task_seconds(s) is not None for s in live) \
-            and max(_task_seconds(s) for s in live):
-        out.append(_scatter(f"{_rate_name(S)} vs time per task",
-                            lambda v: f"{v:,.0f} s", S, seconds))
+    if all(_task_seconds(s) is not None for s in live) and max(_task_seconds(s) for s in live):
+        out.append(
+            _scatter(f"{_rate_name(S)} vs time per task", lambda v: f"{v:,.0f} s", S, seconds)
+        )
     if out:
-        out.append("<sub>Points are the `#` column above. Up is better, left is cheaper: "
-                   "the top-left corner is the most solved for the least spent. Cost is "
-                   "scaled to the costliest run.</sub>\n")
+        out.append(
+            "<sub>Points are the `#` column above. Up is better, left is cheaper: "
+            "the top-left corner is the most solved for the least spent. Cost is "
+            "scaled to the costliest run.</sub>\n"
+        )
     return out
 
 
@@ -938,8 +1063,10 @@ def _heatmap_section(S, short):
     shown.sort(key=lambda t: (-spread(t), t) if split else t)
     out = ["## Task by task\n"]
     if split:
-        out.append("<sub>Per-task solve rate (%). Tasks the runs disagree on are listed "
-                   "first, widest gap on top.</sub>\n")
+        out.append(
+            "<sub>Per-task solve rate (%). Tasks the runs disagree on are listed "
+            "first, widest gap on top.</sub>\n"
+        )
     if shown:
         out.append("| Task | " + " | ".join(short) + " |\n" + "|---" * (len(S) + 1) + "|")
         for t in shown:
@@ -950,12 +1077,13 @@ def _heatmap_section(S, short):
         solved = [t for t in agree if rows[t][0] >= 1]
         failed = [t for t in agree if rows[t][0] <= 0]
         same = [t for t in agree if t not in solved and t not in failed]
-        for mark, what, ts in (("🟩", "every run solved", solved),
-                               ("🟥", "every run failed", failed),
-                               ("🟨", "every run scored the same partial rate", same)):
+        for mark, what, ts in (
+            ("🟩", "every run solved", solved),
+            ("🟥", "every run failed", failed),
+            ("🟨", "every run scored the same partial rate", same),
+        ):
             if ts:
-                out.append(f"- {mark} **{what}** ({len(ts)}): "
-                           + ", ".join(f"`{t}`" for t in ts))
+                out.append(f"- {mark} **{what}** ({len(ts)}): " + ", ".join(f"`{t}`" for t in ts))
         if agree:
             out.append("")
     return out
@@ -965,32 +1093,79 @@ def _charts_section(runs, S, short, agentic):
     short, numbered = _axis_labels(runs, S, short)
     out = []
     if numbered:
-        out.append("<sub>Bars below are numbered as in the `#` column of "
-                   "*At a glance*.</sub>\n")
-    out.append(_chart(f"{_rate_name(S)} (%)",
-                      "solved %" if agentic else f"{_rate_name(S).lower()} %",
-                      short, [s["pass_at_1"] * 100 for s in S], y_max=100))
-    out.append(_chart("Cost of that accuracy — suite wall-clock (s)", "seconds", short,
-                      [s.get("wall_seconds") or 0 for s in S]))
+        out.append("<sub>Bars below are numbered as in the `#` column of *At a glance*.</sub>\n")
+    out.append(
+        _chart(
+            f"{_rate_name(S)} (%)",
+            "solved %" if agentic else f"{_rate_name(S).lower()} %",
+            short,
+            [s["pass_at_1"] * 100 for s in S],
+            y_max=100,
+        )
+    )
+    out.append(
+        _chart(
+            "Cost of that accuracy — suite wall-clock (s)",
+            "seconds",
+            short,
+            [s.get("wall_seconds") or 0 for s in S],
+        )
+    )
     costs = [s.get("cost") or {} for s in S]
     # a 0 bar -- or an output-only bar beside input+output ones, from a file
     # that never recorded input -- would read as a measurement; chart tokens
     # only when every row has both sides
-    if all(c.get("tokens_reported") and c.get("input_tokens") is not None
-           and c.get("output_tokens") is not None for c in costs):
-        out.append(_chart("Cost of that accuracy — tokens per task (in + out)", "tokens",
-                          short, [c["input_tokens"] + c["output_tokens"] for c in costs]))
+    if all(
+        c.get("tokens_reported")
+        and c.get("input_tokens") is not None
+        and c.get("output_tokens") is not None
+        for c in costs
+    ):
+        out.append(
+            _chart(
+                "Cost of that accuracy — tokens per task (in + out)",
+                "tokens",
+                short,
+                [c["input_tokens"] + c["output_tokens"] for c in costs],
+            )
+        )
     if agentic:
         if all(efficiency(s) is not None for s in S):
-            out.append(_chart("Efficiency on solved tasks (par / calls, %)", "%", short,
-                              [efficiency(s) * 100 for s in S], y_max=100))
-        out.append(_chart("Mean tool calls per task", "calls", short,
-                          [s.get("mean_tool_calls") or 0 for s in S]))
-        out.append(_chart("Valid tool-call rate (%)", "%", short,
-                          [(s.get("valid_call_rate") or 0) * 100 for s in S], y_max=100))
+            out.append(
+                _chart(
+                    "Efficiency on solved tasks (par / calls, %)",
+                    "%",
+                    short,
+                    [efficiency(s) * 100 for s in S],
+                    y_max=100,
+                )
+            )
+        out.append(
+            _chart(
+                "Mean tool calls per task",
+                "calls",
+                short,
+                [s.get("mean_tool_calls") or 0 for s in S],
+            )
+        )
+        out.append(
+            _chart(
+                "Valid tool-call rate (%)",
+                "%",
+                short,
+                [(s.get("valid_call_rate") or 0) * 100 for s in S],
+                y_max=100,
+            )
+        )
     else:
-        out.append(_chart("Mean output tokens per answer", "tokens", short,
-                          [s.get("mean_completion_tokens") or 0 for s in S]))
+        out.append(
+            _chart(
+                "Mean output tokens per answer",
+                "tokens",
+                short,
+                [s.get("mean_completion_tokens") or 0 for s in S],
+            )
+        )
     return out
 
 
@@ -1003,8 +1178,9 @@ def _difficulty_section(S, labels):
     out.append("| Run | " + " | ".join(diffs) + " |\n|---|---|---|---|")
     for s, label in zip(S, labels):
         d = s.get("by_difficulty") or {}
-        cells = [f"{_bar(d[k], 8)} {d[k] * 100:.0f} %" if d.get(k) is not None else "—"
-                 for k in diffs]
+        cells = [
+            f"{_bar(d[k], 8)} {d[k] * 100:.0f} %" if d.get(k) is not None else "—" for k in diffs
+        ]
         out.append(f"| {label} | " + " | ".join(cells) + " |")
     out.append("")
     return out
@@ -1023,9 +1199,11 @@ def _disagreement_section(runs, S, labels, setups):
     pool = range(len(S))
     if setups:
         candidates = [idx for idx in _blocks(runs).values() if len(idx) >= 2]
-        pool = (max(candidates,
-                    key=lambda idx: max(_rank_value(S[i]) for i in idx))
-                if candidates else [])
+        pool = (
+            max(candidates, key=lambda idx: max(_rank_value(S[i]) for i in idx))
+            if candidates
+            else []
+        )
     if len(pool) < 2:
         return []
     order = sorted(pool, key=lambda i: tuple(-v for v in _rank_value(S[i])))[:2]
@@ -1049,48 +1227,68 @@ def _disagreement_section(runs, S, labels, setups):
     out.append(f"| Task | {labels[a]} | {labels[b]} | Winner |\n|---|---|---|---|")
     for t, x, y, winner in rows:
         if x is None:
-            out.append(f"| `{t}` | – | {y*100:.0f} % | {winner} (not run) |")
+            out.append(f"| `{t}` | – | {y * 100:.0f} % | {winner} (not run) |")
         elif y is None:
-            out.append(f"| `{t}` | {x*100:.0f} % | – | {winner} (not run) |")
+            out.append(f"| `{t}` | {x * 100:.0f} % | – | {winner} (not run) |")
         else:
-            out.append(f"| `{t}` | {x*100:.0f} % | {y*100:.0f} % | {winner} |")
+            out.append(f"| `{t}` | {x * 100:.0f} % | {y * 100:.0f} % | {winner} |")
     out.append("")
     return out
 
 
 def _caveats_section(cfg0, samples, samples_same, agentic, s1=False):
     out = ["## Caveats\n"]
-    ci = ("Every solve rate carries a 95% Wilson interval over the generations behind "
-          "it, and a margin between two runs is only a result when the 95% Newcombe "
-          "interval of the difference excludes zero. The intervals treat each "
-          "generation as independent; samples of one task are correlated, so with few "
-          "tasks the true uncertainty is if anything wider. Raise `--samples` before "
-          "calling a close race.")
+    ci = (
+        "Every solve rate carries a 95% Wilson interval over the generations behind "
+        "it, and a margin between two runs is only a result when the 95% Newcombe "
+        "interval of the difference excludes zero. The intervals treat each "
+        "generation as independent; samples of one task are correlated, so with few "
+        "tasks the true uncertainty is if anything wider. Raise `--samples` before "
+        "calling a close race."
+    )
     if samples_same:
         out.append(f"- {cfg0.get('samples')} samples per task. {ci}")
     else:
-        out.append(f"- Samples per task differ between runs ({samples}); the runs with "
-                   f"fewer samples have wider intervals. {ci}")
+        out.append(
+            f"- Samples per task differ between runs ({samples}); the runs with "
+            f"fewer samples have wider intervals. {ci}"
+        )
     if agentic:
-        out.append("- Multi-turn agentic tool use against a sandboxed workspace. One-shot code "
-                   "generation is not exercised here.")
-        out.append("- Success is decided by a predicate over the final workspace, never by what "
-                   "the model claims. Every task's oracle is verified to solve it first.")
-        out.append("- A task abandoned at the turn limit counts as failed; raise `--max-turns` "
-                   "before concluding the model cannot do it.")
+        out.append(
+            "- Multi-turn agentic tool use against a sandboxed workspace. One-shot code "
+            "generation is not exercised here."
+        )
+        out.append(
+            "- Success is decided by a predicate over the final workspace, never by what "
+            "the model claims. Every task's oracle is verified to solve it first."
+        )
+        out.append(
+            "- A task abandoned at the turn limit counts as failed; raise `--max-turns` "
+            "before concluding the model cannot do it."
+        )
     elif s1:
-        out.append("- Single-turn decision questions over a state, scored by exact match against "
-                   "each question's answer key. Code generation and multi-turn tool use are not "
-                   "exercised here.")
-        out.append("- Verbose, reasoned or empty replies count as failures — deliberating "
-                   "instead of deciding is the failure mode this suite measures.")
-        out.append("- A truncated generation counts as a failure; a high `Truncated` column "
-                   "means runaway reasoning, which hangs real agents.")
+        out.append(
+            "- Single-turn decision questions over a state, scored by exact match against "
+            "each question's answer key. Code generation and multi-turn tool use are not "
+            "exercised here."
+        )
+        out.append(
+            "- Verbose, reasoned or empty replies count as failures — deliberating "
+            "instead of deciding is the failure mode this suite measures."
+        )
+        out.append(
+            "- A truncated generation counts as a failure; a high `Truncated` column "
+            "means runaway reasoning, which hangs real agents."
+        )
     else:
-        out.append("- Single-turn Python code generation only. Multi-turn agentic tool use is "
-                   "not exercised here.")
-        out.append("- A truncated generation counts as a failure; a high `Truncated` column means "
-                   "runaway reasoning, which hangs real agents.")
+        out.append(
+            "- Single-turn Python code generation only. Multi-turn agentic tool use is "
+            "not exercised here."
+        )
+        out.append(
+            "- A truncated generation counts as a failure; a high `Truncated` column means "
+            "runaway reasoning, which hangs real agents."
+        )
     return out
 
 
@@ -1101,11 +1299,17 @@ def _raw_data_section(runs, labels):
         if members:
             per = ", ".join(f"{v * 100:.1f}" for v in r["_member_scores"])
             files = ", ".join(f"`{m}`" for m in members)
-            metric = ("agent score" if r["_member_metric"] == "agent_score"
-                      else "accuracy" if r["summary"].get("kind") == "s1"
-                      else "pass@1")
-            out.append(f"- {files} — {line} (pooled: {len(members)} re-runs as "
-                       f"samples of one run; {metric} per re-run {per})")
+            metric = (
+                "agent score"
+                if r["_member_metric"] == "agent_score"
+                else "accuracy"
+                if r["summary"].get("kind") == "s1"
+                else "pass@1"
+            )
+            out.append(
+                f"- {files} — {line} (pooled: {len(members)} re-runs as "
+                f"samples of one run; {metric} per re-run {per})"
+            )
         else:
             out.append(f"- `{r['_path']}` — {line}")
     out.append("")
@@ -1117,9 +1321,11 @@ def _grouping_notes(ungrouped):
     if not ungrouped:
         return []
     names = ", ".join(f"`{label}`" for label in ungrouped)
-    return [f"- {names}: several files share this label but predate `suite_hash` "
-            "(schema_version 0), so they cannot be proven to have run the same tasks "
-            "and are reported as separate runs, not pooled."]
+    return [
+        f"- {names}: several files share this label but predate `suite_hash` "
+        "(schema_version 0), so they cannot be proven to have run the same tasks "
+        "and are reported as separate runs, not pooled."
+    ]
 
 
 def _invalid_results_section(runs):
@@ -1127,20 +1333,33 @@ def _invalid_results_section(runs):
     invalid = [r for r in runs if invalid_zero_turn(r)]
     if not invalid:
         return []
-    out = ["**Invalid result files.** The files below record only harness launch or "
-           "authentication failures: every attempt errored at 0 turns with no tool "
-           "calls. That is a measurement of the setup, not a model score, and the "
-           "tables must not be read as evidence of model capability.\n"]
+    out = [
+        "**Invalid result files.** The files below record only harness launch or "
+        "authentication failures: every attempt errored at 0 turns with no tool "
+        "calls. That is a measurement of the setup, not a model score, and the "
+        "tables must not be read as evidence of model capability.\n"
+    ]
     for r in invalid:
         total = generations(r["summary"])
-        out.append(f"- `{os.path.basename(r['_path'])}` — {_label(r)}: "
-                   f"{zero_turn_errors(r)}/{total} attempts errored at 0 turns.")
+        out.append(
+            f"- `{os.path.basename(r['_path'])}` — {_label(r)}: "
+            f"{zero_turn_errors(r)}/{total} attempts errored at 0 turns."
+        )
     out.append("")
     return out
 
 
-def build(runs, title, question=None, verdict=None, notes=None, short_labels=None,
-          setups=False, advice=False, group=True):
+def build(
+    runs,
+    title,
+    question=None,
+    verdict=None,
+    notes=None,
+    short_labels=None,
+    setups=False,
+    advice=False,
+    group=True,
+):
     """runs: list of loaded result dicts. Returns Markdown source.
 
     With *group* (the default), re-runs of one label with the same
@@ -1190,8 +1409,8 @@ def build(runs, title, question=None, verdict=None, notes=None, short_labels=Non
         # suggestions derived from each run's own numbers.
         for r in runs:
             from . import advice as advice_mod
-            out.extend(advice_mod.section(r["summary"],
-                                          title="Suggestions — " + _label(r)))
+
+            out.extend(advice_mod.section(r["summary"], title="Suggestions — " + _label(r)))
 
     all_s1 = all(s.get("kind") == "s1" for s in S)
     out.extend(_caveats_section(cfg0, samples, samples_same, agentic, s1=all_s1))

@@ -1,4 +1,5 @@
 """Run a suite through a real coding harness instead of benchkit's own tool loop."""
+
 import concurrent.futures as cf
 import time
 from dataclasses import asdict
@@ -13,17 +14,16 @@ def run(harness, tasks, cfg, on_result=None, timeout=900, keep_dirs=False):
     ok, detail = harness.available()
     if not ok:
         raise SystemExit(f"harness {harness.name!r} is not usable here: {detail}")
-    ok, detail = harness.preflight(timeout=min(PREFLIGHT_TIMEOUT, timeout),
-                                   thinking=cfg.thinking)
+    ok, detail = harness.preflight(timeout=min(PREFLIGHT_TIMEOUT, timeout), thinking=cfg.thinking)
     if not ok:
-        raise SystemExit(f"harness {harness.name!r} failed its preflight probe: "
-                         f"{detail}; no result file written")
+        raise SystemExit(
+            f"harness {harness.name!r} failed its preflight probe: {detail}; no result file written"
+        )
     sandbox.warn_if_unprotected()
 
     def work(item):
         task, i = item
-        r = run_task(harness, task, i, timeout=timeout, thinking=cfg.thinking,
-                     keep_dir=keep_dirs)
+        r = run_task(harness, task, i, timeout=timeout, thinking=cfg.thinking, keep_dir=keep_dirs)
         if on_result:
             on_result(r)
         return r

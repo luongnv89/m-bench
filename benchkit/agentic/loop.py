@@ -5,6 +5,7 @@ the model says it did. Alongside pass@1 the loop records tool hygiene — malfor
 arguments, unknown tool names, failed calls — because a model that solves a task
 by flailing through twenty calls is not the same as one that solves it in four.
 """
+
 import concurrent.futures as cf
 import json
 import threading
@@ -63,20 +64,35 @@ def _chat(client, cfg, messages):
     if cfg.temperature is not None:
         kw["temperature"] = cfg.temperature
     return client.chat.completions.create(
-        model=cfg.model, messages=messages, tools=TOOLS, tool_choice="auto",
+        model=cfg.model,
+        messages=messages,
+        tools=TOOLS,
+        tool_choice="auto",
         max_tokens=cfg.max_tokens,
-        extra_body={"chat_template_kwargs": {"enable_thinking": cfg.thinking,
-                                             "preserve_thinking": cfg.thinking}},
-        **kw)
+        extra_body={
+            "chat_template_kwargs": {
+                "enable_thinking": cfg.thinking,
+                "preserve_thinking": cfg.thinking,
+            }
+        },
+        **kw,
+    )
 
 
 def _assistant_message(msg, calls):
-    return {"role": "assistant",
-            "content": msg.content or "",
-            "tool_calls": [{"id": c.id, "type": "function",
-                            "function": {"name": c.function.name,
-                                         "arguments": c.function.arguments}}
-                           for c in calls] or None}
+    return {
+        "role": "assistant",
+        "content": msg.content or "",
+        "tool_calls": [
+            {
+                "id": c.id,
+                "type": "function",
+                "function": {"name": c.function.name, "arguments": c.function.arguments},
+            }
+            for c in calls
+        ]
+        or None,
+    }
 
 
 def _execute_calls(ws, messages, calls):
@@ -90,8 +106,10 @@ def _execute_calls(ws, messages, calls):
         args, bad = _args_of(tc)
         if bad:
             malformed += 1
-            out = ("error: arguments were not a JSON object. Send valid JSON "
-                   "matching the tool's schema.")
+            out = (
+                "error: arguments were not a JSON object. Send valid JSON "
+                "matching the tool's schema."
+            )
             ws.record(name, {"_raw": str(tc.function.arguments)[:200]}, False, out)
         else:
             ok, out = call(ws, name, args)
@@ -123,8 +141,7 @@ def _score(ws, task):
 def run_task(client, cfg, task, sample, max_turns=MAX_TURNS):
     t0 = time.perf_counter()
     ws = Workspace(task["files"])
-    messages = [{"role": "system", "content": SYSTEM},
-                {"role": "user", "content": task["prompt"]}]
+    messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": task["prompt"]}]
     turns = malformed = unknown = 0
     completion_tokens = input_tokens = 0
     stop_reason = "max_turns"
@@ -158,24 +175,38 @@ def run_task(client, cfg, task, sample, max_turns=MAX_TURNS):
     par = par_calls(task)
     # Efficiency only means something for a solved task: failing in three calls is
     # not efficient. Capped at 1.0 so beating par cannot inflate a weak run.
-    efficiency = (min(1.0, par / total_calls) if (solved and par and total_calls) else
-                  (1.0 if solved else None))
+    efficiency = (
+        min(1.0, par / total_calls)
+        if (solved and par and total_calls)
+        else (1.0 if solved else None)
+    )
     return dict(
-        par_calls=par, efficiency=efficiency,
-        task=task["id"], difficulty=task["difficulty"], sample=sample,
-        passed=bool(solved), error=error or ("" if solved else str(detail)[:200]),
-        turns=turns, tool_calls=total_calls, failed_calls=ws.failed_calls,
-        malformed_args=malformed, unknown_tools=unknown,
+        par_calls=par,
+        efficiency=efficiency,
+        task=task["id"],
+        difficulty=task["difficulty"],
+        sample=sample,
+        passed=bool(solved),
+        error=error or ("" if solved else str(detail)[:200]),
+        turns=turns,
+        tool_calls=total_calls,
+        failed_calls=ws.failed_calls,
+        malformed_args=malformed,
+        unknown_tools=unknown,
         valid_call_rate=((total_calls - ws.failed_calls) / total_calls) if total_calls else None,
-        stop_reason=stop_reason, completion_tokens=completion_tokens,
-        input_tokens=input_tokens, elapsed=elapsed,
+        stop_reason=stop_reason,
+        completion_tokens=completion_tokens,
+        input_tokens=input_tokens,
+        elapsed=elapsed,
         tok_s=(completion_tokens / elapsed) if completion_tokens and elapsed else None,
-        ttft=None, trace=[c["tool"] for c in ws.calls],
+        ttft=None,
+        trace=[c["tool"] for c in ws.calls],
     )
 
 
 def run(tasks, cfg, on_result=None, max_turns=MAX_TURNS):
     from ..runner import _client
+
     client = _client(cfg)
 
     def work(item):
@@ -213,40 +244,44 @@ def summarize(results, cfg, wall, n_tasks):
     common["pass_at_1"] = solve
     common["agent_score"] = agent_score
     common["mean_efficiency"] = mean_eff
-    common["mean_par_calls"] = (
-        sum(r["par_calls"] for r in results if r.get("par_calls"))
-        / max(1, sum(1 for r in results if r.get("par_calls"))))
+    common["mean_par_calls"] = sum(r["par_calls"] for r in results if r.get("par_calls")) / max(
+        1, sum(1 for r in results if r.get("par_calls"))
+    )
     # Token stats keep the agentic semantics: every row counts, including the
     # zero-token rows a backend that reports no usage produces. _summarize_common
     # drops falsy values for the one-shot runner; that would inflate these.
     common["mean_completion_tokens"] = mean("completion_tokens")
     common["median_completion_tokens"] = (
-        sorted(r["completion_tokens"] for r in results)[len(results) // 2]
-        if results else None)
+        sorted(r["completion_tokens"] for r in results)[len(results) // 2] if results else None
+    )
     common["mean_tok_s"] = mean("tok_s")
     common["mean_ttft"] = None  # the harness loop never measures TTFT
-    common["aggregate_tok_s"] = (sum(r["completion_tokens"] for r in results) / wall) \
-        if wall else None
+    common["aggregate_tok_s"] = (
+        (sum(r["completion_tokens"] for r in results) / wall) if wall else None
+    )
     common["truncated"] = 0
     common["errored"] = sum(1 for r in results if r["stop_reason"] == "error")
     # A launch/auth failure is distinctive: the harness errors before its first
     # turn. Reports use the count to invalidate files where *every* sample has
     # this shape instead of quoting them as model scores (#101).
     common["zero_turn_errors"] = sum(
-        1 for r in results
-        if r["stop_reason"] == "error" and not (r.get("turns") or 0)
-        and not (r.get("tool_calls") or 0))
+        1
+        for r in results
+        if r["stop_reason"] == "error"
+        and not (r.get("turns") or 0)
+        and not (r.get("tool_calls") or 0)
+    )
     # --- agentic-specific ---
     common["mean_turns"] = mean("turns")
     common["mean_tool_calls"] = mean("tool_calls")
     common["total_tool_calls"] = total_calls
-    common["valid_call_rate"] = ((total_calls - total_failed) / total_calls) \
-        if total_calls else None
+    common["valid_call_rate"] = (
+        ((total_calls - total_failed) / total_calls) if total_calls else None
+    )
     common["malformed_args"] = sum(r["malformed_args"] for r in results)
     common["unknown_tools"] = sum(r["unknown_tools"] for r in results)
     common["hit_turn_limit"] = sum(1 for r in results if r["stop_reason"] == "max_turns")
-    common["stalled_no_tool_call"] = sum(1 for r in results
-                                        if r["stop_reason"] == "no_tool_call")
+    common["stalled_no_tool_call"] = sum(1 for r in results if r["stop_reason"] == "no_tool_call")
     # Whether agent-run code could read the hidden tests it was scored on (#84).
     common["sandbox"] = sandbox.describe()
     return common

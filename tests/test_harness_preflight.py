@@ -1,4 +1,5 @@
 """Harness launch preflight: fail before a zero-turn campaign reaches results/."""
+
 import os
 import unittest
 from unittest import mock
@@ -46,8 +47,9 @@ class TestHarnessPreflight(unittest.TestCase):
         self.assertEqual(len(h.prompts), 1)
         self.assertIn("Do not use tools", h.prompts[0])
         self.assertEqual(len(h.containers), 1)
-        self.assertFalse(os.path.exists(h.containers[0]),
-                         "the probe workspace must be removed after the probe")
+        self.assertFalse(
+            os.path.exists(h.containers[0]), "the probe workspace must be removed after the probe"
+        )
 
     def test_probe_uses_the_runs_thinking_mode(self):
         h = ProbeHarness(HarnessResult(turns=1, stop_reason="finished"))
@@ -75,8 +77,10 @@ class TestHarnessPreflight(unittest.TestCase):
             def preflight(self, timeout=120, thinking=False):
                 return False, "authentication unavailable"
 
-        with mock.patch.object(hrunner, "run_task") as run_task, \
-                self.assertRaises(SystemExit) as raised:
+        with (
+            mock.patch.object(hrunner, "run_task") as run_task,
+            self.assertRaises(SystemExit) as raised,
+        ):
             hrunner.run(Broken(), SUITES["agentic"][:1], _cfg())
         run_task.assert_not_called()
         message = str(raised.exception)

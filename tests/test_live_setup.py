@@ -5,6 +5,7 @@ test: each adapter drops its own isolation flags in live mode, keeps them
 otherwise, and a live run always says so in describe() — an unlabelled live run
 would let a contaminated score be read as a clean one.
 """
+
 import os
 from unittest.mock import patch
 
@@ -15,6 +16,7 @@ from benchkit.harness import HarnessConfig, HarnessResult
 # --- pi -------------------------------------------------------------------
 def test_pi_isolated_keeps_flags():
     from benchkit.harness.pi import PiHarness
+
     h = PiHarness(HarnessConfig(model="m"))
     argv = " ".join(h._argv("p", False))
     assert "--no-extensions" in argv
@@ -23,6 +25,7 @@ def test_pi_isolated_keeps_flags():
 
 def test_pi_live_drops_isolation_and_records_it():
     from benchkit.harness.pi import PiHarness
+
     h = PiHarness(HarnessConfig(model="m", live=True))
     argv = " ".join(h._argv("p", False))
     assert "--no-extensions" not in argv
@@ -36,6 +39,7 @@ def test_pi_live_drops_isolation_and_records_it():
 # --- opencode ---------------------------------------------------------------
 def test_opencode_isolated_keeps_pure():
     from benchkit.harness.opencode import OpenCodeHarness
+
     h = OpenCodeHarness(HarnessConfig(model="p/m"))
     # v2.3.0 dropped the flag; the contract under test is that isolation keeps
     # it wherever the installed binary still understands it.
@@ -45,6 +49,7 @@ def test_opencode_isolated_keeps_pure():
 
 def test_opencode_live_drops_pure_and_records_it():
     from benchkit.harness.opencode import OpenCodeHarness
+
     h = OpenCodeHarness(HarnessConfig(model="p/m", live=True))
     with patch.object(OpenCodeHarness, "_supports_pure", return_value=True):
         assert "--pure" not in h._argv("p", "/tmp")
@@ -56,20 +61,26 @@ def test_opencode_live_drops_pure_and_records_it():
 # --- claude-code --------------------------------------------------------------
 def test_claudecode_isolated_pins_tools():
     from benchkit.harness.claudecode import ClaudeCodeHarness
+
     h = ClaudeCodeHarness(HarnessConfig(model="m"))
     argv = " ".join(h._argv("p"))
-    for flag in ("--bare", "--disable-slash-commands", "--strict-mcp-config",
-                 "--setting-sources"):
+    for flag in ("--bare", "--disable-slash-commands", "--strict-mcp-config", "--setting-sources"):
         assert flag in argv
     assert "--tools" in argv
 
 
 def test_claudecode_live_unpins_everything_and_records_it():
     from benchkit.harness.claudecode import ClaudeCodeHarness
+
     h = ClaudeCodeHarness(HarnessConfig(model="m", live=True))
     argv = " ".join(h._argv("p"))
-    for flag in ("--bare", "--disable-slash-commands", "--strict-mcp-config",
-                 "--mcp-config", "--setting-sources"):
+    for flag in (
+        "--bare",
+        "--disable-slash-commands",
+        "--strict-mcp-config",
+        "--mcp-config",
+        "--setting-sources",
+    ):
         assert flag not in argv
     assert "--tools" not in argv
     d = h.describe()
@@ -82,6 +93,7 @@ def test_claudecode_session_persistence_survives_live_mode():
     # no-session-persistence is benchmark hygiene, not isolation: tasks must
     # never share state even when the user's setup is live.
     from benchkit.harness.claudecode import ClaudeCodeHarness
+
     h = ClaudeCodeHarness(HarnessConfig(model="m", live=True))
     assert "--no-session-persistence" in h._argv("p")
 
@@ -89,6 +101,7 @@ def test_claudecode_session_persistence_survives_live_mode():
 def test_claudecode_preflight_refuses_bare_mode_without_api_key():
     """OAuth/keychain subscription auth cannot work under --bare."""
     from benchkit.harness.claudecode import ClaudeCodeHarness
+
     h = ClaudeCodeHarness(HarnessConfig(model="sonnet"))
     with patch.dict(os.environ, {"ANTHROPIC_API_KEY": ""}):
         ok, detail = h.preflight(timeout=1)
@@ -106,8 +119,10 @@ def test_claudecode_preflight_with_api_key_uses_the_normal_launch_probe():
         return HarnessResult(turns=1, stop_reason="end_turn"), 0, ""
 
     h = ClaudeCodeHarness(HarnessConfig(model="sonnet"))
-    with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "sk-test"}), \
-            patch("benchkit.harness.claudecode.stream_events", side_effect=done) as spawn:
+    with (
+        patch.dict(os.environ, {"ANTHROPIC_API_KEY": "sk-test"}),
+        patch("benchkit.harness.claudecode.stream_events", side_effect=done) as spawn,
+    ):
         ok, detail = h.preflight(timeout=1)
     assert ok is True, detail
     argv = spawn.call_args.args[0]
@@ -122,26 +137,49 @@ def test_claudecode_live_and_endpoint_modes_do_not_require_api_key_in_advance():
     def done(*_argv, **_kw):
         return HarnessResult(turns=1, stop_reason="end_turn"), 0, ""
 
-    with patch.dict(os.environ, {"ANTHROPIC_API_KEY": ""}), \
-            patch("benchkit.harness.claudecode.stream_events", side_effect=done):
+    with (
+        patch.dict(os.environ, {"ANTHROPIC_API_KEY": ""}),
+        patch("benchkit.harness.claudecode.stream_events", side_effect=done),
+    ):
         live = ClaudeCodeHarness(HarnessConfig(model="sonnet", live=True))
         assert live.preflight(timeout=1)[0] is True
-        endpoint = ClaudeCodeHarness(HarnessConfig(
-            model="sonnet", base_url="http://localhost:8001/v1"))
+        endpoint = ClaudeCodeHarness(
+            HarnessConfig(model="sonnet", base_url="http://localhost:8001/v1")
+        )
         assert endpoint.preflight(timeout=1)[0] is True
 
 
 # --- advice -------------------------------------------------------------------
 def _summary(**over):
-    s = dict(kind="agentic", pass_at_1=0.8, agent_score=0.7, mean_efficiency=0.9,
-             mean_input_tokens=10_000, hit_turn_limit=0,
-             wall_seconds=10.0, tasks=8, generations=8,
-             stalled_no_tool_call=0, valid_call_rate=1.0, mean_par_calls=4.0,
-             mean_tool_calls=5.0, mean_reasoning_tokens=100, errored=0,
-             by_difficulty={"easy": 1.0, "hard": 0.8},
-             config={"extra": {}, "label": "test run", "thinking": False,
-                     "max_tokens": 0, "model": "m", "base_url": "", 
-                     "concurrency": 2, "samples": 1}, harness={})
+    s = dict(
+        kind="agentic",
+        pass_at_1=0.8,
+        agent_score=0.7,
+        mean_efficiency=0.9,
+        mean_input_tokens=10_000,
+        hit_turn_limit=0,
+        wall_seconds=10.0,
+        tasks=8,
+        generations=8,
+        stalled_no_tool_call=0,
+        valid_call_rate=1.0,
+        mean_par_calls=4.0,
+        mean_tool_calls=5.0,
+        mean_reasoning_tokens=100,
+        errored=0,
+        by_difficulty={"easy": 1.0, "hard": 0.8},
+        config={
+            "extra": {},
+            "label": "test run",
+            "thinking": False,
+            "max_tokens": 0,
+            "model": "m",
+            "base_url": "",
+            "concurrency": 2,
+            "samples": 1,
+        },
+        harness={},
+    )
     s.update(over)
     return s
 
@@ -219,8 +257,7 @@ def _patched_report_build(*args, **kwargs):
 
 
 def test_report_build_with_advice_includes_suggestions(tmp_path=None):
-    md = _patched_report_build([report.load(_result_file(tmp_path))], title="t",
-                               advice=True)
+    md = _patched_report_build([report.load(_result_file(tmp_path))], title="t", advice=True)
     assert "## Suggestions" in md
     assert "MCP" in md or "skills" in md
 
@@ -232,8 +269,8 @@ def test_report_build_without_advice_omits_section(tmp_path=None):
 
 def test_cli_parser_accepts_setup_subcommand():
     from benchkit.cli import _build_parser
-    args = _build_parser().parse_args(
-        ["setup", "--harness", "pi", "--suite", "agentic-hard"])
+
+    args = _build_parser().parse_args(["setup", "--harness", "pi", "--suite", "agentic-hard"])
     assert args.func.__name__ == "cmd_setup"
     assert args.suite == "agentic-hard"
 
@@ -247,9 +284,16 @@ def test_harness_config_stamps_live_metadata():
         name = "pi"
         model_spec = "prov/m"
 
-    cfg = _harness_config(type("A", (), {
-        "label": "", "thinking": False, "samples": 1,
-        "concurrency": 2, "test_timeout": 60})(), H(), "(harness)", live=True)
+    cfg = _harness_config(
+        type(
+            "A",
+            (),
+            {"label": "", "thinking": False, "samples": 1, "concurrency": 2, "test_timeout": 60},
+        )(),
+        H(),
+        "(harness)",
+        live=True,
+    )
     assert cfg.extra["live"] is True
     assert cfg.label.startswith("pi live ")
     assert isinstance(cfg, runner.Config)

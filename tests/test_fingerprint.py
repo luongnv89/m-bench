@@ -5,6 +5,7 @@ processes (no `hash()`), change whenever what is scored changes, and be stamped
 by every runner that produces a summary. Readers must accept old files that
 predate both fields.
 """
+
 import copy
 import os
 import subprocess
@@ -31,30 +32,43 @@ class TestSuiteHash(unittest.TestCase):
         int(h, 16)
 
     def test_stable_across_processes_and_hash_seeds(self):
-        code = ("from benchkit.suites import SUITES;"
-                "from benchkit.fingerprint import suite_hash;"
-                "print(suite_hash(SUITES['all']), suite_hash(SUITES['agentic-all']))")
+        code = (
+            "from benchkit.suites import SUITES;"
+            "from benchkit.fingerprint import suite_hash;"
+            "print(suite_hash(SUITES['all']), suite_hash(SUITES['agentic-all']))"
+        )
         outs = set()
         for seed in ("0", "1", "12345"):
             env = dict(os.environ, PYTHONHASHSEED=seed)
-            outs.add(subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env,
-                                    capture_output=True, text=True, check=True).stdout)
+            outs.add(
+                subprocess.run(
+                    [sys.executable, "-c", code],
+                    cwd=ROOT,
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                ).stdout
+            )
         self.assertEqual(len(outs), 1)
-        here = f"{fingerprint.suite_hash(SUITES['all'])} " \
-               f"{fingerprint.suite_hash(SUITES['agentic-all'])}\n"
+        here = (
+            f"{fingerprint.suite_hash(SUITES['all'])} "
+            f"{fingerprint.suite_hash(SUITES['agentic-all'])}\n"
+        )
         self.assertEqual(outs.pop(), here)
 
     def test_task_order_does_not_matter(self):
         tasks = SUITES["core16"]
-        self.assertEqual(fingerprint.suite_hash(tasks),
-                         fingerprint.suite_hash(list(reversed(tasks))))
+        self.assertEqual(
+            fingerprint.suite_hash(tasks), fingerprint.suite_hash(list(reversed(tasks)))
+        )
 
     def test_different_subsets_differ(self):
         tasks = SUITES["core16"]
-        self.assertNotEqual(fingerprint.suite_hash(tasks),
-                            fingerprint.suite_hash(tasks[:-1]))
-        self.assertNotEqual(fingerprint.suite_hash(SUITES["core16"]),
-                            fingerprint.suite_hash(SUITES["hard12"]))
+        self.assertNotEqual(fingerprint.suite_hash(tasks), fingerprint.suite_hash(tasks[:-1]))
+        self.assertNotEqual(
+            fingerprint.suite_hash(SUITES["core16"]), fingerprint.suite_hash(SUITES["hard12"])
+        )
 
     def test_editing_a_task_changes_the_hash(self):
         base = fingerprint.suite_hash(SUITES["core16"])
@@ -77,7 +91,8 @@ class TestSuiteHash(unittest.TestCase):
         edits = (
             lambda t: t[0].__setitem__("state", t[0]["state"] + "x"),
             lambda t: t[0]["questions"][0].__setitem__(
-                "question", t[0]["questions"][0]["question"] + " ?"),
+                "question", t[0]["questions"][0]["question"] + " ?"
+            ),
             lambda t: t[0]["questions"][0].__setitem__("answer", "zzz"),
         )
         for mutate in edits:
@@ -89,15 +104,13 @@ class TestSuiteHash(unittest.TestCase):
         tasks = SUITES["agentic"]
         base = fingerprint.suite_hash(tasks)
         real = loop.par_calls
-        with mock.patch.object(loop, "par_calls",
-                               side_effect=lambda t: (real(t) or 0) + 1):
+        with mock.patch.object(loop, "par_calls", side_effect=lambda t: (real(t) or 0) + 1):
             self.assertNotEqual(fingerprint.suite_hash(tasks), base)
 
     def test_task_module_source_is_covered(self):
         tasks = SUITES["agentic"]
         base = fingerprint.suite_hash(tasks)
-        with mock.patch.object(fingerprint, "_module_text",
-                               side_effect=lambda m: "edited " + m):
+        with mock.patch.object(fingerprint, "_module_text", side_effect=lambda m: "edited " + m):
             self.assertNotEqual(fingerprint.suite_hash(tasks), base)
 
 
@@ -123,28 +136,35 @@ class TestEveryRunnerStamps(unittest.TestCase):
 
     def test_one_shot_runner(self):
         tasks = SUITES["core16"][:2]
-        with mock.patch.object(runner, "_client"), \
-                mock.patch.object(runner, "generate", side_effect=RuntimeError("down")):
+        with (
+            mock.patch.object(runner, "_client"),
+            mock.patch.object(runner, "generate", side_effect=RuntimeError("down")),
+        ):
             summary, results = runner.run(tasks, _cfg())
         self.assertEqual(len(results), 2)
         self._check(summary, tasks)
 
     def test_agentic_loop(self):
         tasks = SUITES["agentic"][:2]
-        fake = lambda client, cfg, task, i, max_turns: dict(  # noqa: E731
-            task=task["id"], difficulty=task["difficulty"], sample=i, passed=True)
-        with mock.patch.object(runner, "_client"), \
-                mock.patch.object(loop, "run_task", side_effect=fake), \
-                mock.patch.object(loop, "summarize", return_value={}):
+        fake = lambda client, cfg, task, i, max_turns: dict(
+            task=task["id"], difficulty=task["difficulty"], sample=i, passed=True
+        )
+        with (
+            mock.patch.object(runner, "_client"),
+            mock.patch.object(loop, "run_task", side_effect=fake),
+            mock.patch.object(loop, "summarize", return_value={}),
+        ):
             summary, _ = loop.run(tasks, _cfg())
         self._check(summary, tasks)
 
     def test_s1_runner(self):
         from benchkit import s1_runner
+
         tasks = SUITES["system1"][:1]
-        with mock.patch.object(runner, "_client"), \
-                mock.patch.object(runner, "generate",
-                                  side_effect=RuntimeError("down")):
+        with (
+            mock.patch.object(runner, "_client"),
+            mock.patch.object(runner, "generate", side_effect=RuntimeError("down")),
+        ):
             summary, results = s1_runner.run(tasks, _cfg())
         # one scored unit per question of the task, all failed generations
         self.assertEqual(len(results), len(tasks[0]["questions"]))
@@ -156,10 +176,13 @@ class TestEveryRunnerStamps(unittest.TestCase):
         h.available.return_value = (True, "")
         h.preflight.return_value = (True, "")
         h.describe.return_value = {"name": "fake"}
-        fake = lambda harness, task, i, **kw: dict(  # noqa: E731
-            task=task["id"], difficulty=task["difficulty"], sample=i, passed=True)
-        with mock.patch.object(hrunner, "run_task", side_effect=fake), \
-                mock.patch.object(hrunner.agentic_loop, "summarize", return_value={}):
+        fake = lambda harness, task, i, **kw: dict(
+            task=task["id"], difficulty=task["difficulty"], sample=i, passed=True
+        )
+        with (
+            mock.patch.object(hrunner, "run_task", side_effect=fake),
+            mock.patch.object(hrunner.agentic_loop, "summarize", return_value={}),
+        ):
             summary, _ = hrunner.run(h, tasks, _cfg())
         self._check(summary, tasks)
         self.assertEqual(summary["harness"], {"name": "fake"})
