@@ -146,9 +146,15 @@ class TestEveryRunnerStamps(unittest.TestCase):
 
     def test_agentic_loop(self):
         tasks = SUITES["agentic"][:2]
-        fake = lambda client, cfg, task, i, max_turns: dict(
-            task=task["id"], difficulty=task["difficulty"], sample=i, passed=True
-        )
+
+        def fake(client, cfg, task, i, max_turns):
+            return {
+                "task": task["id"],
+                "difficulty": task["difficulty"],
+                "sample": i,
+                "passed": True,
+            }
+
         with (
             mock.patch.object(runner, "_client"),
             mock.patch.object(loop, "run_task", side_effect=fake),
@@ -176,9 +182,15 @@ class TestEveryRunnerStamps(unittest.TestCase):
         h.available.return_value = (True, "")
         h.preflight.return_value = (True, "")
         h.describe.return_value = {"name": "fake"}
-        fake = lambda harness, task, i, **kw: dict(
-            task=task["id"], difficulty=task["difficulty"], sample=i, passed=True
-        )
+
+        def fake(harness, task, i, **kw):
+            return {
+                "task": task["id"],
+                "difficulty": task["difficulty"],
+                "sample": i,
+                "passed": True,
+            }
+
         with (
             mock.patch.object(hrunner, "run_task", side_effect=fake),
             mock.patch.object(hrunner.agentic_loop, "summarize", return_value={}),
