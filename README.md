@@ -24,8 +24,8 @@ thinking mode, and the coding agent you actually run — and ends in a config yo
 | Speculation | native MTP draft, accept up to 2 tokens — measured acceptance ~0.6-0.73 |
 | Memory | ~32 GiB in the production 262k/12-slot shape; ~28.6 GiB in the measured 131k/4-slot benchmark shape |
 | `all` | **89.3 %** pass@1 think-ON · 73.2 % think-OFF · hard tier **84.4 %** think-ON |
-| `agentic-hard` | **100 %** solve think-ON · 55.0 agent score through the built-in loop |
-| pi `agentic-hard` | **100 %** solve think-ON · **83.7** agent score · 6.4 calls vs 5.9 par |
+| `agentic-hard-v1` (historical) | **100 %** solve think-ON · 55.0 agent score through the built-in loop |
+| pi `agentic-hard-v1` (historical) | **100 %** solve think-ON · **83.7** agent score · 6.4 calls vs 5.9 par |
 
 Thinking mode is part of the recipe. ON costs more tokens than OFF, but OFF loses 16.1 points overall and 28.1 points on the hard tier; for hard coding work the extra reasoning is the product. The previous winner, `qwen3.6-35b-a3b-nvfp4`, remains the rollback recipe and still leads Qwen4 slightly in the built-in agentic loop; through pi, Qwen4 leads instead. Both pi runs solved every task, so that suite is saturated and the agent-score gap is directional rather than proof of a settled margin.
 
@@ -155,10 +155,11 @@ identical weights by up to 23 points.
 | `core16` | 16 | Algorithms, data structures, parsing, Python idiom. **Saturated** — current models score 100 % |
 | `hard12` | 12 | Regex-matching DP, relaxed-JSON parser, Vixie-cron `next_run`, bigint long division, nestable transactions, tiny SQL evaluator, weighted interval scheduling, first-order unification. Models land at 45–75 % |
 | `all` | 28 | `core16` + `hard12` |
-| `agentic` | 8 | Multi-turn tool calling over a sandboxed workspace — 7 tools, scored by a predicate over the final state |
-| `agentic-hard` | 8 | **Ranking tasks.** Hidden tests, decoys, cascading bugs, perf budgets, cases where the correct move is to change nothing. Ranked on solve rate; efficiency vs oracle par and token/time cost reported separately |
+| `agentic` | 8 | Saturated foundational tool-calling floor — diagnoses broken tool use; not a headline ranking suite |
+| `agentic-hard` | 3 | **Active small-file ranking tasks.** Hidden specification compliance, performance budgets and migration generalisation; saturated v1 tasks are retired. Ranked on solve rate; efficiency vs oracle par and token/time cost reported separately |
 | `agentic-repo` | 3 | **Repository-scale tasks.** Tens of files per workspace, a declared aiohttp dependency, architecture docs and fixtures, and defects that must be reproduced across service boundaries |
-| `agentic-all` | 19 | `agentic` + `agentic-hard` + `agentic-repo` |
+| `agentic-all` | 19 | Complete agentic inventory for validation and historical reproduction; includes saturated tasks and is **not** a headline ranking suite |
+| `agentic-hard-v1` | 8 | Pre-retirement archive of the original small-file ranking suite, kept for historical reproduction |
 | `system1` | 200 | **Decision endpoints, v3.** 200 combined decision-and-reason questions across ten families: returns, triage, access, credentials, billing, routing, evidence, moderation, phishing and prompt injection. Quantities arrive precomputed; facts arrive in prose; six families include paraphrase pairs. 200 calls per model at `--samples 1`. Exact-match accuracy and `group_accuracy` next to per-question tokens, TTFT and wall-clock. [Dataset design](docs/SYSTEM1-DATASET.md) |
 | `system1-v2` | 200 | v2 reference: 400 questions whose multi-step arithmetic favoured thinking models. Reproduces v2 results; not comparable with v3 |
 | `system1-legacy` | 23 | Original 49-question decision suite, now saturated. Reproduces historical s1 scores; those scores cannot be compared with v2 |

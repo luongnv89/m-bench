@@ -8,14 +8,18 @@ passable before blaming a model. Agentic tasks carry `files`, `check` and
 plus typed `questions`, validated by a data lint (each answer must be one of
 its own options).
 """
+from ..agentic.retirement import RETIRED_HARD_TASK_IDS
 from ..agentic.tasks import TASKS as AGENTIC
-from ..agentic.tasks_hard import TASKS as AGENTIC_HARD
+from ..agentic.tasks_hard import TASKS as AGENTIC_HARD_V1
 from ..agentic.tasks_repo import TASKS as AGENTIC_REPO
 from .core16 import TASKS as CORE16
 from .hard12 import TASKS as HARD12
 from .system1 import TASKS as SYSTEM1
 from .system1_legacy import TASKS as SYSTEM1_LEGACY
 from .system1_v2 import TASKS as SYSTEM1_V2
+
+ACTIVE_SMALL_HARD_TASKS = [t for t in AGENTIC_HARD_V1 if t["id"] not in RETIRED_HARD_TASK_IDS]
+RETIRED_SMALL_HARD_TASKS = [t for t in AGENTIC_HARD_V1 if t["id"] in RETIRED_HARD_TASK_IDS]
 
 SUITES = {
     "core16": CORE16,
@@ -26,17 +30,25 @@ SUITES = {
     "system1-v2": SYSTEM1_V2,
     "system1-legacy": SYSTEM1_LEGACY,
     "agentic": AGENTIC,
-    "agentic-hard": AGENTIC_HARD,
+    "agentic-hard": ACTIVE_SMALL_HARD_TASKS,
+    "agentic-hard-v1": AGENTIC_HARD_V1,
     "agentic-repo": AGENTIC_REPO,
-    "agentic-all": AGENTIC + AGENTIC_HARD + AGENTIC_REPO,
+    "agentic-all": AGENTIC + AGENTIC_HARD_V1 + AGENTIC_REPO,
 }
+
+# The agentic suites that are allowed to rank frontier models.  `agentic` is a
+# deliberately saturated floor for diagnosing broken tool use, `agentic-all` is
+# the complete inventory for validation and historical reproduction, and the v1
+# hard suite is its small-file archive; none of those is a headline ranking
+# surface (issue #91).
+HEADLINE_AGENTIC_SUITES = frozenset({"agentic-hard", "agentic-repo"})
 
 # "codegen": one-shot, scored by hidden unit tests on the emitted code.
 # "agentic": multi-turn tool calling, scored by a predicate over the final workspace.
 # "s1":      one-shot decision questions over a state, scored by exact match.
 KINDS = {"core16": "codegen", "hard12": "codegen", "all": "codegen",
          "system1": "s1", "system1-v3": "s1", "system1-v2": "s1", "system1-legacy": "s1",
-         "agentic": "agentic", "agentic-hard": "agentic",
+         "agentic": "agentic", "agentic-hard": "agentic", "agentic-hard-v1": "agentic",
          "agentic-repo": "agentic", "agentic-all": "agentic"}
 
 DESCRIPTIONS = {
@@ -53,10 +65,15 @@ DESCRIPTIONS = {
                   "arithmetic-heavy predecessor; retained for reproducing its results",
     "system1-legacy": "23 decision scenarios (49 questions), v1 — saturated; "
                       "retained for reproducing historical results",
-    "agentic": "8 multi-turn tool-calling tasks — read/edit/run files to reach a goal state",
-    "agentic-hard": "8 ranking tasks — hidden tests, decoys, cascades, restraint, perf budgets",
-    "agentic-repo": "3 repository-scale tasks — tens of files, aiohttp dependency, cascading defects",
-    "agentic-all": "agentic + agentic-hard + agentic-repo, 19 tasks",
+    "agentic": "8 foundational tool-calling tasks — saturated floor for diagnosing tool use, "
+               "not ranking",
+    "agentic-hard": "3 active ranking small-file tasks — saturated v1 tasks retired",
+    "agentic-hard-v1": "8 original small-file ranking tasks — saturated archive for "
+                       "historical reproduction",
+    "agentic-repo": "3 repository-scale tasks — tens of files, aiohttp dependency, "
+                    "cascading defects",
+    "agentic-all": "19-task complete agentic inventory — validation and historical reproduction, "
+                   "not ranking",
 }
 
 

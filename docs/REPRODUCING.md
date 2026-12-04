@@ -65,7 +65,7 @@ Useful flags:
 
 | Flag | Default | Notes |
 |---|---|---|
-| `--suite` | `all` | `core16`, `hard12`, `all`, `system1`, `system1-v2`, `system1-legacy`, `agentic`, `agentic-hard`, `agentic-repo`, `agentic-all` — see `./bench suites -v` |
+| `--suite` | `all` | `core16`, `hard12`, `all`, `system1`, `system1-v2`, `system1-legacy`, `agentic`, `agentic-hard`, `agentic-hard-v1`, `agentic-repo`, `agentic-all` — see `./bench suites -v` |
 | `--thinking` | off | Enables the model's reasoning block via `chat_template_kwargs` |
 | `--max-tokens` | 6000 | Raise to ~16000 with `--thinking`, or reasoning eats the budget |
 | `--samples` | 2 | Generations per task (`bench harness run` / `bench setup run`: 3). 2 is cheap; 5+ before trusting small gaps |
@@ -182,17 +182,21 @@ Adapter details, `--endpoint` injection and per-harness caveats: [HARNESSES.md](
 ## Ranking with `agentic-hard`
 
 `agentic` is a floor: a model that fails it has a real tool-calling problem, but passing
-proves only that it clears the bar. `agentic-hard` is built to rank, using levers the base
-suite does not have:
+proves only that it clears the bar. It is saturated for frontier models and is not a
+headline ranking suite. `agentic-hard` keeps only the small-file tasks whose measured
+pass rate stayed at or below the 95% saturation line:
 
 | Lever | What it catches |
 |---|---|
 | **Hidden tests** | Scoring runs asserts the model never saw, so satisfying the visible ones does not pay |
-| **Decoys** | The obvious suspect is innocent; the task fails if you edit it |
-| **Cascades** | Fixing one bug reveals the next — one run/fix cycle is not enough |
-| **Restraint** | Some tasks are failed by changing anything, or by changing the wrong file |
 | **Generalisation** | The checked input is not the sample input |
 | **Budgets** | A correct but quadratic answer fails on time |
+
+The retired decoy, cascade, migration and restraint tasks remain in `agentic-hard-v1`.
+`agentic-all` is the complete 19-task inventory for validation and historical
+reproduction; neither it nor the v1 hard suite is a headline ranking surface.
+`agentic-hard` and `agentic-repo` are the active ranking tiers; run the repository tier
+separately because it legitimately needs a larger turn budget.
 
 It is ranked on **solve rate** (with a 95% Wilson interval), and reports **efficiency**
 and **token / wall-clock cost per task** as separate headline numbers:

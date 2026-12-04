@@ -522,7 +522,7 @@
   }
 
   /* —— model leaderboard: best measured score per suite, with its setup —— */
-  const LB_SUITES = ["all", "agentic-hard", "agentic-all"];
+  const LB_SUITES = ["all", "agentic-hard"];
   const leaderHarness = (r) =>
     ["built-in", "benchkit direct", "benchkit agentic loop"].includes(r.harness) ? "benchkit" : r.harness;
 
@@ -550,12 +550,17 @@
 
   function leaderboardGroups() {
     const groups = new Map();
+    const activeHardHash = ((data.suites || []).find((s) => s.name === "agentic-hard") || {}).suiteHash;
     pageRows().forEach((r) => {
       const key = (r.model || "unknown") + "|" + (r.machine || "unknown");
       if (!groups.has(key)) groups.set(key, { model: r.model, machine: r.machine, rows: [], arms: {}, best: {}, peak: null });
       const g = groups.get(key);
       g.rows.push(r);
       if (!LB_SUITES.includes(r.suite)) return;
+      // Retirement changed agentic-hard's composition (#91). Historical rows
+      // remain in the ledger, but only rows stamped with the active suite hash
+      // may rank; unstamped rows predate suite hashing and are therefore v1.
+      if (r.suite === "agentic-hard" && r.suiteHash !== activeHardHash) return;
       const armKey = [r.suite, leaderHarness(r), r.mode, r.thinking].join("|");
       if (betterRepetition(r, g.arms[armKey])) g.arms[armKey] = r;
     });
@@ -616,7 +621,7 @@
     });
 
     body.innerHTML = rows.map((g, i) => {
-      const primary = g.best["agentic-hard"] || g.best["agentic-all"] || g.best.all || g.rows[0];
+      const primary = g.best["agentic-hard"] || g.best.all || g.rows[0];
       const peak = g.peak;
       return `<tr role="row">
         <td class="mono num" role="cell"><span class="col-label">Rank</span>${i + 1}</td>
@@ -624,7 +629,6 @@
         <td role="cell"><span class="col-label">Machine</span>${esc(machineName(g.machine))}</td>
         ${leaderCell(g.best.all, "all")}
         ${leaderCell(g.best["agentic-hard"], "agentic-hard")}
-        ${leaderCell(g.best["agentic-all"], "agentic-all")}
         <td class="num lb-cell${peak ? "" : " empty"}" role="cell"><span class="col-label">Best speed</span>${peak ? `<a class="lb-score" href="${gh(peak.report)}" rel="noopener" aria-label="Open report for ${esc(peak.model)} best speed">${peak.speed.toFixed(1)} <span class="lb-unit">tok/s</span></a><span class="lb-meta">${esc(peak.suite)} · ${esc(leaderSetup(peak))}</span>` : '<span class="lb-empty">—</span>'}</td>
       </tr>`;
     }).join("");

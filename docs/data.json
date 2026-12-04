@@ -136,7 +136,7 @@
     }
   ],
   "harnessComparison": {
-    "setup": "Qwen3.6-35B-A3B \u00b7 think-OFF \u00b7 NVIDIA DGX Spark \u00b7 agentic-hard \u00b7 solve rate",
+    "setup": "Qwen3.6-35B-A3B \u00b7 think-OFF \u00b7 NVIDIA DGX Spark \u00b7 agentic-hard-v1 (historical) \u00b7 solve rate",
     "question": "Same weights, four agents \u2014 how far does the number move?",
     "rows": [
       {
@@ -2684,22 +2684,28 @@
     {
       "name": "agentic",
       "tasks": 8,
-      "desc": "Multi-turn tool calling over a sandboxed workspace"
+      "desc": "Foundational tool-calling floor \u00b7 saturated; diagnoses broken tool use, not a ranking suite"
     },
     {
       "name": "agentic-hard",
+      "tasks": 3,
+      "desc": "Active small-file ranking suite \u00b7 hidden specification, performance budget, migration generalisation",
+      "suiteHash": "bbe85efc62c7be7f3c96f51af9df858d04c771f4ff6c3cffc882ca635a1e90ce"
+    },
+    {
+      "name": "agentic-hard-v1",
       "tasks": 8,
-      "desc": "Ranking suite \u00b7 agent score vs oracle par"
+      "desc": "Pre-retirement archive \u00b7 original small-file ranking suite for historical reproduction"
     },
     {
       "name": "agentic-repo",
       "tasks": 3,
-      "desc": "Repository scale · tens of files, aiohttp, cascading service defects"
+      "desc": "Repository scale \u00b7 tens of files, aiohttp, cascading service defects"
     },
     {
       "name": "agentic-all",
       "tasks": 19,
-      "desc": "agentic + agentic-hard + agentic-repo"
+      "desc": "Complete agentic inventory \u00b7 validation and historical reproduction, not a ranking suite"
     },
     {
       "name": "system1",
