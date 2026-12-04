@@ -38,6 +38,10 @@ class _RulesetAttr(ctypes.Structure):
 
 
 class _PathBeneathAttr(ctypes.Structure):
+    # packed is the kernel ABI's MSVC-compatible layout; say so explicitly.
+    # Python 3.14 warns when _pack_ is allowed to imply it, and Python 3.19
+    # is slated to make the implicit layout an error.
+    _layout_ = "ms"
     _pack_ = 1
     _fields_ = [("allowed_access", ctypes.c_uint64), ("parent_fd", ctypes.c_int32)]
 
