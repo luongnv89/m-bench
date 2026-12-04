@@ -229,6 +229,13 @@ def summarize(results, cfg, wall, n_tasks):
         if wall else None
     common["truncated"] = 0
     common["errored"] = sum(1 for r in results if r["stop_reason"] == "error")
+    # A launch/auth failure is distinctive: the harness errors before its first
+    # turn. Reports use the count to invalidate files where *every* sample has
+    # this shape instead of quoting them as model scores (#101).
+    common["zero_turn_errors"] = sum(
+        1 for r in results
+        if r["stop_reason"] == "error" and not (r.get("turns") or 0)
+        and not (r.get("tool_calls") or 0))
     # --- agentic-specific ---
     common["mean_turns"] = mean("turns")
     common["mean_tool_calls"] = mean("tool_calls")

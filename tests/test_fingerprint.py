@@ -154,6 +154,7 @@ class TestEveryRunnerStamps(unittest.TestCase):
         tasks = SUITES["agentic"][:2]
         h = mock.Mock()
         h.available.return_value = (True, "")
+        h.preflight.return_value = (True, "")
         h.describe.return_value = {"name": "fake"}
         fake = lambda harness, task, i, **kw: dict(  # noqa: E731
             task=task["id"], difficulty=task["difficulty"], sample=i, passed=True)

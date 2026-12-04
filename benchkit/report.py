@@ -82,8 +82,8 @@ def _rank_value(s):
 
 
 #: summary counters that add up across re-runs
-_SUMMED = ("generations", "truncated", "errored", "total_tool_calls", "malformed_args",
-           "unknown_tools", "hit_turn_limit", "stalled_no_tool_call",
+_SUMMED = ("generations", "truncated", "errored", "zero_turn_errors", "total_tool_calls",
+           "malformed_args", "unknown_tools", "hit_turn_limit", "stalled_no_tool_call",
            "total_input_tokens")
 #: per-generation means, pooled weighted by each re-run's generation count
 _PER_GENERATION = ("mean_completion_tokens", "mean_tok_s", "mean_ttft", "mean_turns",
@@ -136,6 +136,28 @@ def group_runs(runs):
         groups.append(dict(key=key, label=_label(r),
                            suite_hash=r["summary"].get("suite_hash"), members=[r]))
     return groups
+
+
+def zero_turn_errors(run):
+    """Attempts in *run* that errored before the harness's first turn.
+
+    New summaries carry the count. Older files do not, but their per-generation
+    rows usually still do, so reports can flag the same failure shape
+    retroactively instead of only files written after the field existed.
+    """
+    recorded = run["summary"].get("zero_turn_errors")
+    if recorded is not None:
+        return recorded
+    return sum(
+        1 for r in (run.get("results") or [])
+        if isinstance(r, dict) and r.get("stop_reason") == "error"
+        and not (r.get("turns") or 0) and not (r.get("tool_calls") or 0))
+
+
+def invalid_zero_turn(run):
+    """True when every generation errored at 0 turns — a setup measurement."""
+    total = generations(run["summary"])
+    return bool(total) and zero_turn_errors(run) >= total
 
 
 def unhashed_label_collisions(runs):
@@ -199,6 +221,10 @@ def pool(group):
     for k in _SUMMED:
         if any(k in s for s in S):
             pooled[k] = sum(s.get(k) or 0 for s in S)
+    if any("zero_turn_errors" not in s for s in S) and any(m.get("results") for m in members):
+        # Files written before the counter existed can still be counted from
+        # their rows; pooling must not drop that retroactive evidence.
+        pooled["zero_turn_errors"] = sum(zero_turn_errors(m) for m in members)
     for k in _PER_GENERATION:
         if any(k in s for s in S):
             pooled[k] = _weighted(S, k, gens)
@@ -1096,6 +1122,23 @@ def _grouping_notes(ungrouped):
             "and are reported as separate runs, not pooled."]
 
 
+def _invalid_results_section(runs):
+    """Prominent warning for files that measured setup failure, not the model."""
+    invalid = [r for r in runs if invalid_zero_turn(r)]
+    if not invalid:
+        return []
+    out = ["**Invalid result files.** The files below record only harness launch or "
+           "authentication failures: every attempt errored at 0 turns with no tool "
+           "calls. That is a measurement of the setup, not a model score, and the "
+           "tables must not be read as evidence of model capability.\n"]
+    for r in invalid:
+        total = generations(r["summary"])
+        out.append(f"- `{os.path.basename(r['_path'])}` — {_label(r)}: "
+                   f"{zero_turn_errors(r)}/{total} attempts errored at 0 turns.")
+    out.append("")
+    return out
+
+
 def build(runs, title, question=None, verdict=None, notes=None, short_labels=None,
           setups=False, advice=False, group=True):
     """runs: list of loaded result dicts. Returns Markdown source.
@@ -1106,6 +1149,7 @@ def build(runs, title, question=None, verdict=None, notes=None, short_labels=Non
     """
     ungrouped = []
     runs = [with_cost(r) for r in runs]
+    invalid_lines = _invalid_results_section(runs)
     if group and short_labels is None:
         ungrouped = unhashed_label_collisions(runs)
         runs = [pool(g) for g in group_runs(runs)]
@@ -1118,6 +1162,7 @@ def build(runs, title, question=None, verdict=None, notes=None, short_labels=Non
         out.append(f"**Question.** {question}\n")
     if verdict:
         out.append(f"**Verdict.** {verdict}\n")
+    out.extend(invalid_lines)
     cfg0 = S[0]["config"]
 
     setup_lines, samples, samples_same = _setup_section(S, short)

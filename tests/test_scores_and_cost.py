@@ -109,6 +109,19 @@ class TestSummaryHeadline(unittest.TestCase):
         # the composite is still there for old readers, but is not the headline
         self.assertEqual(s["agent_score"], 0.25)
 
+    def test_agentic_loop_counts_zero_turn_errors(self):
+        rows = [_row("t1", False, efficiency=None, input_tokens=0,
+                     completion_tokens=0, tool_calls=0, failed_calls=0, turns=0,
+                     malformed_args=0, unknown_tools=0, stop_reason="error",
+                     error="Not logged in", par_calls=2),
+                _row("t1", False, sample=1, efficiency=None, input_tokens=0,
+                     completion_tokens=0, tool_calls=0, failed_calls=0, turns=0,
+                     malformed_args=0, unknown_tools=0, stop_reason="error",
+                     error="EPERM", par_calls=2)]
+        s = loop.summarize(rows, _cfg(2), 1.0, 1)
+        self.assertEqual(s["zero_turn_errors"], 2)
+        self.assertEqual(s["errored"], 2)
+
     def test_agentic_loop_records_input_tokens(self):
         task = SUITES["agentic"][0]
         usage = mock.Mock(completion_tokens=7, prompt_tokens=120)
@@ -225,6 +238,30 @@ class TestReport(unittest.TestCase):
         self.assertNotIn("## Cost per task", md)
         # generations fall back to tasks x samples, so a CI still renders
         self.assertNotIn("(CI n/a)", md)
+
+    def test_all_zero_turn_error_file_is_flagged_invalid(self):
+        rows = [_row("t1", False, sample=i, input_tokens=0, completion_tokens=0,
+                     elapsed=0.2, stop_reason="error", turns=0, tool_calls=0,
+                     error="Not logged in")
+                for i in range(2)]
+        run = _agentic_run("bad.json", "claude-code opus think-OFF", 0.0, 0.0,
+                           gens=2, cost=False, results=rows)
+        md = report.build([run], title="t")
+        self.assertIn("**Invalid result files.**", md)
+        self.assertIn("claude-code opus think-OFF", md)
+        self.assertIn("0 turns", md)
+        self.assertIn("not a model score", md)
+
+    def test_partial_zero_turn_errors_are_not_invalid_whole_files(self):
+        rows = [_row("t1", False, sample=0, input_tokens=0, completion_tokens=0,
+                     elapsed=0.2, stop_reason="error", turns=0, tool_calls=0,
+                     error="EPERM"),
+                _row("t1", True, sample=1, input_tokens=10, completion_tokens=2,
+                     elapsed=1.0, stop_reason="finished", turns=1, tool_calls=1)]
+        run = _agentic_run("mixed.json", "mixed", 0.5, 1.0,
+                           gens=2, cost=False, results=rows)
+        md = report.build([run], title="t")
+        self.assertNotIn("**Invalid result files.**", md)
 
     def test_caveats_quote_intervals_not_a_fixed_rule(self):
         md = report.build([_agentic_run("a.json", "a", 0.75, 0.4),

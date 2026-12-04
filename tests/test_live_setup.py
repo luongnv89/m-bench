@@ -5,10 +5,11 @@ test: each adapter drops its own isolation flags in live mode, keeps them
 otherwise, and a live run always says so in describe() — an unlabelled live run
 would let a contaminated score be read as a clean one.
 """
+import os
 from unittest.mock import patch
 
 from benchkit import advice, report
-from benchkit.harness import HarnessConfig
+from benchkit.harness import HarnessConfig, HarnessResult
 
 
 # --- pi -------------------------------------------------------------------
@@ -36,13 +37,17 @@ def test_pi_live_drops_isolation_and_records_it():
 def test_opencode_isolated_keeps_pure():
     from benchkit.harness.opencode import OpenCodeHarness
     h = OpenCodeHarness(HarnessConfig(model="p/m"))
-    assert "--pure" in h._argv("p", "/tmp")
+    # v2.3.0 dropped the flag; the contract under test is that isolation keeps
+    # it wherever the installed binary still understands it.
+    with patch.object(OpenCodeHarness, "_supports_pure", return_value=True):
+        assert "--pure" in h._argv("p", "/tmp")
 
 
 def test_opencode_live_drops_pure_and_records_it():
     from benchkit.harness.opencode import OpenCodeHarness
     h = OpenCodeHarness(HarnessConfig(model="p/m", live=True))
-    assert "--pure" not in h._argv("p", "/tmp")
+    with patch.object(OpenCodeHarness, "_supports_pure", return_value=True):
+        assert "--pure" not in h._argv("p", "/tmp")
     d = h.describe()
     assert d["live"] is True
     assert "--pure" in d["disabled_isolation"]
@@ -79,6 +84,51 @@ def test_claudecode_session_persistence_survives_live_mode():
     from benchkit.harness.claudecode import ClaudeCodeHarness
     h = ClaudeCodeHarness(HarnessConfig(model="m", live=True))
     assert "--no-session-persistence" in h._argv("p")
+
+
+def test_claudecode_preflight_refuses_bare_mode_without_api_key():
+    """OAuth/keychain subscription auth cannot work under --bare."""
+    from benchkit.harness.claudecode import ClaudeCodeHarness
+    h = ClaudeCodeHarness(HarnessConfig(model="sonnet"))
+    with patch.dict(os.environ, {"ANTHROPIC_API_KEY": ""}):
+        ok, detail = h.preflight(timeout=1)
+    assert ok is False
+    assert "--bare" in detail
+    assert "OAuth" in detail
+    assert "ANTHROPIC_API_KEY" in detail
+    assert "no result" in detail
+
+
+def test_claudecode_preflight_with_api_key_uses_the_normal_launch_probe():
+    from benchkit.harness.claudecode import ClaudeCodeHarness
+
+    def done(*_argv, **_kw):
+        return HarnessResult(turns=1, stop_reason="end_turn"), 0, ""
+
+    h = ClaudeCodeHarness(HarnessConfig(model="sonnet"))
+    with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "sk-test"}), \
+            patch("benchkit.harness.claudecode.stream_events", side_effect=done) as spawn:
+        ok, detail = h.preflight(timeout=1)
+    assert ok is True, detail
+    argv = spawn.call_args.args[0]
+    assert "--bare" in argv
+    assert "--disable-slash-commands" in argv
+
+
+def test_claudecode_live_and_endpoint_modes_do_not_require_api_key_in_advance():
+    """Live mode keeps OAuth-capable flags; endpoint mode injects its own key."""
+    from benchkit.harness.claudecode import ClaudeCodeHarness
+
+    def done(*_argv, **_kw):
+        return HarnessResult(turns=1, stop_reason="end_turn"), 0, ""
+
+    with patch.dict(os.environ, {"ANTHROPIC_API_KEY": ""}), \
+            patch("benchkit.harness.claudecode.stream_events", side_effect=done):
+        live = ClaudeCodeHarness(HarnessConfig(model="sonnet", live=True))
+        assert live.preflight(timeout=1)[0] is True
+        endpoint = ClaudeCodeHarness(HarnessConfig(
+            model="sonnet", base_url="http://localhost:8001/v1"))
+        assert endpoint.preflight(timeout=1)[0] is True
 
 
 # --- advice -------------------------------------------------------------------

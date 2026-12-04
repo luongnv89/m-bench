@@ -211,6 +211,24 @@ class TestBoundedTails(unittest.TestCase):
                          (1, 5, 6))
 
 
+class TestChildEnvironment(unittest.TestCase):
+    def test_child_pwd_is_cwd_not_inherited_checkout(self):
+        """PWD follows the task workdir even when the parent launched elsewhere.
+
+        opencode lstat()s PWD at startup; inside the agent sandbox an inherited
+        checkout path is unreadable and the harness dies before its first turn.
+        """
+        with tempfile.TemporaryDirectory() as parent:
+            cwd = os.path.join(parent, "task workdir")
+            os.mkdir(cwd)
+            env = dict(os.environ, PWD=os.getcwd())  # the checkout launch path
+            res, rc, _ = stream_events(
+                _emit("import os; print(os.environ.get('PWD', ''))"),
+                cwd=cwd, env=env, handler=_opencode_handler)
+        self.assertEqual(rc, 0)
+        self.assertEqual(res.raw_log.strip(), cwd)
+
+
 class TestFailurePaths(unittest.TestCase):
     def test_pi_wiring_streams_and_reports_last_stderr_line(self):
         """pi's run() goes through the stream path: non-zero exit surfaces the

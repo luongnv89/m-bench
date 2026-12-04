@@ -6,13 +6,18 @@ from dataclasses import asdict
 from .. import sandbox
 from ..agentic import loop as agentic_loop
 from ..fingerprint import stamp
-from .base import run_task
+from .base import PREFLIGHT_TIMEOUT, run_task
 
 
 def run(harness, tasks, cfg, on_result=None, timeout=900, keep_dirs=False):
     ok, detail = harness.available()
     if not ok:
         raise SystemExit(f"harness {harness.name!r} is not usable here: {detail}")
+    ok, detail = harness.preflight(timeout=min(PREFLIGHT_TIMEOUT, timeout),
+                                   thinking=cfg.thinking)
+    if not ok:
+        raise SystemExit(f"harness {harness.name!r} failed its preflight probe: "
+                         f"{detail}; no result file written")
     sandbox.warn_if_unprotected()
 
     def work(item):

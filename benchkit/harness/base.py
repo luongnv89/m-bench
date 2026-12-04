@@ -57,10 +57,47 @@ class HarnessConfig:
     live: bool = False
 
 
+#: one cheap prompt used to prove the harness can start before a suite begins.
+#: It deliberately asks for no tool use: the probe measures launch wiring and
+#: authentication, not task competence.
+PREFLIGHT_PROMPT = "Reply with exactly: ok. Do not use tools or change files."
+
+#: a probe must catch launch failures quickly; it is not a task attempt
+PREFLIGHT_TIMEOUT = 120
+
+
 class Harness:
     """Run a prompt against a real directory and leave the result on disk."""
 
     name = "abstract"
+
+    def preflight(self, timeout=PREFLIGHT_TIMEOUT, thinking=False):
+        """(ok, detail) — launch one minimal prompt in a disposable workspace.
+
+        `available()` is deliberately static and cheap: it answers whether the
+        binary, model and endpoint shape look usable. This probe is the dynamic
+        check. It runs the adapter exactly as a task would run — same prepare()
+        staging, argv, environment, cwd and sandbox — so authentication errors
+        and launch-time EPERM are found before a suite writes pages of zero-turn
+        failures. A probe that returns no turn and no tool call is a failed
+        launch even when the process exits cleanly.
+        """
+        container = tempfile.mkdtemp(prefix=f"benchkit-{self.name}-preflight-")
+        try:
+            workdir = self.prepare(container)
+            res = self.run(workdir, PREFLIGHT_PROMPT, timeout=timeout,
+                           thinking=thinking)
+            if res.stop_reason in ("error", "timeout"):
+                detail = res.error or res.stop_reason
+                return False, f"one-prompt probe failed: {detail}"
+            if not res.turns and not res.tool_calls:
+                return False, ("one-prompt probe produced no turns or tool calls; "
+                               "the harness did not start working")
+            return True, "one-prompt probe completed"
+        except Exception as e:  # noqa: BLE001 — preflight must turn wiring crashes into a user error
+            return False, f"one-prompt probe could not run: {type(e).__name__}: {e}"
+        finally:
+            shutil.rmtree(container, ignore_errors=True)
 
     def probe(self):
         """(ok, detail) — is the harness itself installed and configured?

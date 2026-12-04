@@ -7,11 +7,14 @@ content blocks, `user` messages carrying `tool_result` blocks, and a final
 
 ### Pointing it at a model
 
-By default the adapter changes nothing about your Claude Code install: it runs
-whatever model you name (`--model sonnet`, `--model opus`, …) through your own
-authentication, exactly as `claude -p` would. Claude Code has no command that
-enumerates the models an account can reach, so `list_models()` returns nothing
-and the model id is taken at its word.
+Without `--endpoint`, authentication depends on mode. An isolated run passes
+`--bare`, which accepts `ANTHROPIC_API_KEY` or an `apiKeyHelper` supplied through
+`--settings` but never reads OAuth/keychain subscription login; because the
+adapter suppresses settings files and supplies no helper, preflight refuses that
+run unless `ANTHROPIC_API_KEY` is set. Live mode does not pass `--bare`, so it
+uses the ordinary login exactly as `claude -p` would. Claude Code has no command
+that enumerates the models an account can reach, so `list_models()` returns
+nothing and the model id is taken at its word.
 
 With `--endpoint`, the adapter points Claude Code at a server of your choosing
 instead. Claude Code speaks the **Anthropic Messages API**, not the OpenAI one,
@@ -65,7 +68,7 @@ import shutil
 import subprocess
 import urllib.request
 
-from .base import Harness, HarnessConfig, HarnessResult
+from .base import PREFLIGHT_TIMEOUT, Harness, HarnessConfig, HarnessResult
 from .events import parse_events as _parse_events
 from .stream import StreamTimeout, stream_events
 
@@ -135,7 +138,8 @@ class ClaudeCodeHarness(Harness):
         v, err = self._version()
         if err:
             return False, err
-        return True, f"{v} — uses your Claude Code authentication"
+        return True, (f"{v} — live mode uses your Claude Code authentication; "
+                      f"isolated runs need ANTHROPIC_API_KEY")
 
     def available(self):
         v, err = self._version()
@@ -234,6 +238,24 @@ class ClaudeCodeHarness(Harness):
         return os.path.join(os.path.dirname(workdir), CONFIG_DIR)
 
     # --- execution ------------------------------------------------------
+    def preflight(self, timeout=PREFLIGHT_TIMEOUT, thinking=False):
+        """Refuse an auth mode --bare cannot use before any result file exists.
+
+        Claude Code documents bare-mode authentication as ANTHROPIC_API_KEY or
+        an apiKeyHelper supplied through --settings; OAuth and the OS keychain
+        are never read. Isolated runs pass `--setting-sources ""` and no
+        --settings, so a subscription login cannot satisfy them. Endpoint mode
+        injects its own key, and live mode does not pass --bare.
+        """
+        if (not self.uses_endpoint and not self.live
+                and not os.environ.get("ANTHROPIC_API_KEY")):
+            return False, (
+                "isolated claude-code runs pass --bare, which ignores "
+                "OAuth/keychain subscription login; set ANTHROPIC_API_KEY, "
+                "use --endpoint, or run `bench setup` live mode instead — "
+                "refusing before a task starts so no result file is written")
+        return super().preflight(timeout=timeout, thinking=thinking)
+
     def _argv(self, prompt):
         argv = [
             self.binary, "-p", prompt,
