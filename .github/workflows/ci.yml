@@ -38,6 +38,12 @@ jobs:
       - name: Run unit tests with coverage
         run: uv run coverage run --source=benchkit --parallel-mode -m unittest discover -s tests -t .
 
+      # Keep this as a named step even though discovery already includes the
+      # class: issue #96 makes the Linux hidden-test sandbox an explicit CI
+      # contract, so a regression must be visible rather than inferred.
+      - name: Verify hidden tests are unreadable on Linux
+        run: uv run python -m unittest tests.test_scoring_integrity.TestHiddenTestsUnreadable -v
+
       - name: Run bench validate with coverage
         run: uv run coverage run --source=benchkit --parallel-mode -m benchkit.cli validate
 
