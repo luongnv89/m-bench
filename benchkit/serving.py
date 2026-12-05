@@ -35,7 +35,7 @@ def _atomic_write(path: str, content: str) -> None:
     os.makedirs(backup_dir, exist_ok=True)
     # Keep a timestamped backup of the current file (if it exists)
     if os.path.exists(path):
-        ts = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+        ts = datetime.datetime.now(tz=datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")
         backup_name = f"start-qwen.{ts}.bak"
         backup_path = os.path.join(backup_dir, backup_name)
         shutil.copy2(path, backup_path)
@@ -52,13 +52,15 @@ def _atomic_write(path: str, content: str) -> None:
 
 
 def current_model(launcher=LAUNCHER):
-    m = MODEL_RE.search(open(launcher).read())
+    with open(launcher) as f:
+        m = MODEL_RE.search(f.read())
     return m.group(1) if m else None
 
 
 def set_model(model_id, launcher=LAUNCHER):
     """Rewrite MODEL_ID in the launcher. Returns the previous value."""
-    src = open(launcher).read()
+    with open(launcher) as f:
+        src = f.read()
     m = MODEL_RE.search(src)
     if not m:
         raise RuntimeError(f"no MODEL_ID= line in {launcher}")
@@ -95,7 +97,8 @@ def list_configs(configs=CONFIGS):
         if not fn.endswith(".sh"):
             continue
         path = os.path.join(configs, fn)
-        m = MODEL_RE.search(open(path).read())
+        with open(path) as f:
+            m = MODEL_RE.search(f.read())
         out.append((fn[:-3], m.group(1) if m else "?", path))
     return out
 
@@ -105,7 +108,8 @@ def apply_config(name, configs=CONFIGS, launcher=LAUNCHER):
     path = os.path.join(configs, name if name.endswith(".sh") else name + ".sh")
     if not os.path.exists(path):
         raise SystemExit(f"no such config: {name}. Try `bench configs`.")
-    src = open(path).read()
+    with open(path) as f:
+        src = f.read()
     _atomic_write(launcher, src)
     m = MODEL_RE.search(src)
     return path, (m.group(1) if m else None)
