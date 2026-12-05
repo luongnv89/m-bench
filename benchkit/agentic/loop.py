@@ -181,28 +181,28 @@ def run_task(client, cfg, task, sample, max_turns=MAX_TURNS):
         if (solved and par and total_calls)
         else (1.0 if solved else None)
     )
-    return dict(
-        par_calls=par,
-        efficiency=efficiency,
-        task=task["id"],
-        difficulty=task["difficulty"],
-        sample=sample,
-        passed=bool(solved),
-        error=error or ("" if solved else str(detail)[:200]),
-        turns=turns,
-        tool_calls=total_calls,
-        failed_calls=ws.failed_calls,
-        malformed_args=malformed,
-        unknown_tools=unknown,
-        valid_call_rate=((total_calls - ws.failed_calls) / total_calls) if total_calls else None,
-        stop_reason=stop_reason,
-        completion_tokens=completion_tokens,
-        input_tokens=input_tokens,
-        elapsed=elapsed,
-        tok_s=(completion_tokens / elapsed) if completion_tokens and elapsed else None,
-        ttft=None,
-        trace=[c["tool"] for c in ws.calls],
-    )
+    return {
+        "par_calls": par,
+        "efficiency": efficiency,
+        "task": task["id"],
+        "difficulty": task["difficulty"],
+        "sample": sample,
+        "passed": bool(solved),
+        "error": error or ("" if solved else str(detail)[:200]),
+        "turns": turns,
+        "tool_calls": total_calls,
+        "failed_calls": ws.failed_calls,
+        "malformed_args": malformed,
+        "unknown_tools": unknown,
+        "valid_call_rate": ((total_calls - ws.failed_calls) / total_calls) if total_calls else None,
+        "stop_reason": stop_reason,
+        "completion_tokens": completion_tokens,
+        "input_tokens": input_tokens,
+        "elapsed": elapsed,
+        "tok_s": (completion_tokens / elapsed) if completion_tokens and elapsed else None,
+        "ttft": None,
+        "trace": [c["tool"] for c in ws.calls],
+    }
 
 
 def run(tasks, cfg, on_result=None, max_turns=MAX_TURNS):

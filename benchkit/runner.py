@@ -178,17 +178,17 @@ def generate(client, cfg, task, idx, system=SYSTEM):
         chunks.append(piece)
     elapsed = time.perf_counter() - t0
     ct = getattr(usage, "completion_tokens", None) if usage else None
-    return dict(
-        task=task["id"],
-        difficulty=task["difficulty"],
-        sample=idx,
-        text="".join(chunks),
-        ttft=ttft,
-        elapsed=elapsed,
-        prompt_tokens=getattr(usage, "prompt_tokens", None) if usage else None,
-        completion_tokens=ct,
-        tok_s=(ct / elapsed) if ct and elapsed else None,
-    )
+    return {
+        "task": task["id"],
+        "difficulty": task["difficulty"],
+        "sample": idx,
+        "text": "".join(chunks),
+        "ttft": ttft,
+        "elapsed": elapsed,
+        "prompt_tokens": getattr(usage, "prompt_tokens", None) if usage else None,
+        "completion_tokens": ct,
+        "tok_s": (ct / elapsed) if ct and elapsed else None,
+    }
 
 
 def run(tasks, cfg, on_result=None, keep_code=False):
@@ -201,17 +201,17 @@ def run(tasks, cfg, on_result=None, keep_code=False):
         try:
             gen = generate(client, cfg, task, i)
         except Exception as e:  # noqa: BLE001 — a dead backend must not kill the suite
-            r = dict(
-                task=task["id"],
-                difficulty=task["difficulty"],
-                sample=i,
-                passed=False,
-                error=f"generation failed: {e}",
-                tok_s=None,
-                ttft=None,
-                elapsed=None,
-                completion_tokens=None,
-            )
+            r = {
+                "task": task["id"],
+                "difficulty": task["difficulty"],
+                "sample": i,
+                "passed": False,
+                "error": f"generation failed: {e}",
+                "tok_s": None,
+                "ttft": None,
+                "elapsed": None,
+                "completion_tokens": None,
+            }
             if on_result:
                 on_result(r)
             return r
@@ -262,13 +262,13 @@ def tokens_of(r):
 def _cost(rows):
     toks = [tokens_of(r) for r in rows]
     reported = [t for t in toks if t != (None, None)]
-    return dict(
-        samples=len(rows),
-        tokens_reported=len(reported),
-        input_tokens=_mean([t[0] for t in reported]),
-        output_tokens=_mean([t[1] for t in reported]),
-        seconds=_mean([r.get("elapsed") for r in rows]),
-    )
+    return {
+        "samples": len(rows),
+        "tokens_reported": len(reported),
+        "input_tokens": _mean([t[0] for t in reported]),
+        "output_tokens": _mean([t[1] for t in reported]),
+        "seconds": _mean([r.get("elapsed") for r in rows]),
+    }
 
 
 def cost_by_task(results):
@@ -301,13 +301,13 @@ def headline(results):
     n = len(results)
     solve = sum(1 for r in results if r["passed"]) / n if n else 0.0
     ci = rate_interval(solve, n)
-    return dict(
-        solve_rate=solve,
-        solve_rate_ci=list(ci) if ci else None,
-        efficiency=_mean([r.get("efficiency") for r in results]),
-        cost=cost_summary(results),
-        cost_by_task=cost_by_task(results),
-    )
+    return {
+        "solve_rate": solve,
+        "solve_rate_ci": list(ci) if ci else None,
+        "efficiency": _mean([r.get("efficiency") for r in results]),
+        "cost": cost_summary(results),
+        "cost_by_task": cost_by_task(results),
+    }
 
 
 def _summarize_common(results, cfg, wall, n_tasks):

@@ -22,21 +22,21 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from benchkit import cli
 
-AGENTIC_SUMMARY = dict(
-    kind="agentic", pass_at_1=0.5, agent_score=0.4, mean_efficiency=0.8,
-    mean_tool_calls=6.0, mean_par_calls=5.0, mean_turns=7.0,
-    by_difficulty={}, wall_seconds=1.0, mean_completion_tokens=10,
-    truncated=0, errored=0, valid_call_rate=1.0, malformed_args=0,
-    unknown_tools=0, hit_turn_limit=0, stalled_no_tool_call=0,
-)
-CODEGEN_SUMMARY = dict(
-    kind="codegen", pass_at_1=0.5, by_difficulty={}, wall_seconds=1.0,
-    mean_completion_tokens=10, truncated=0, errored=0,
-)
-S1_SUMMARY = dict(
-    kind="s1", pass_at_1=0.75, by_difficulty={}, wall_seconds=1.0,
-    mean_completion_tokens=3, truncated=0, errored=0,
-)
+AGENTIC_SUMMARY = {
+    "kind": "agentic", "pass_at_1": 0.5, "agent_score": 0.4, "mean_efficiency": 0.8,
+    "mean_tool_calls": 6.0, "mean_par_calls": 5.0, "mean_turns": 7.0,
+    "by_difficulty": {}, "wall_seconds": 1.0, "mean_completion_tokens": 10,
+    "truncated": 0, "errored": 0, "valid_call_rate": 1.0, "malformed_args": 0,
+    "unknown_tools": 0, "hit_turn_limit": 0, "stalled_no_tool_call": 0,
+}
+CODEGEN_SUMMARY = {
+    "kind": "codegen", "pass_at_1": 0.5, "by_difficulty": {}, "wall_seconds": 1.0,
+    "mean_completion_tokens": 10, "truncated": 0, "errored": 0,
+}
+S1_SUMMARY = {
+    "kind": "s1", "pass_at_1": 0.75, "by_difficulty": {}, "wall_seconds": 1.0,
+    "mean_completion_tokens": 3, "truncated": 0, "errored": 0,
+}
 
 
 class _Recorder:
@@ -159,11 +159,11 @@ class TestCompareDispatch(unittest.TestCase):
 
         self.serving = _FakeServing()
         import benchkit.serving as real_serving
-        self._orig_serving = dict(
-            current_model=real_serving.current_model,
-            swap_to=real_serving.swap_to,
-            restart=real_serving.restart,
-        )
+        self._orig_serving = {
+            "current_model": real_serving.current_model,
+            "swap_to": real_serving.swap_to,
+            "restart": real_serving.restart,
+        }
         self.real_serving = real_serving
         real_serving.current_model = self.serving.current_model
         real_serving.swap_to = self.serving.swap_to
@@ -202,7 +202,11 @@ class TestCompareDispatch(unittest.TestCase):
     def _written(self):
         outdir = os.path.join(self.tmp, os.listdir(self.tmp)[0])
         files = sorted(f for f in os.listdir(outdir) if f.endswith(".json"))
-        return [json.load(open(os.path.join(outdir, f))) for f in files]
+        loaded = []
+        for f in files:
+            with open(os.path.join(outdir, f)) as fh:
+                loaded.append(json.load(fh))
+        return loaded
 
     def test_agentic_compare_runs_the_loop_and_writes_agentic_metrics(self):
         self.assertEqual(cli.cmd_compare(self._args("agentic")), 0)

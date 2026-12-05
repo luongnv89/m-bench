@@ -154,7 +154,7 @@ def cmd_run(args):
     out = _ensure_unique_path(out)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w") as f:
-        json.dump(dict(summary=summary, results=results), f, indent=2)
+        json.dump({"summary": summary, "results": results}, f, indent=2)
 
     print("\n" + "=" * 64)
     for line in _headline_lines(summary):
@@ -180,7 +180,11 @@ def cmd_run(args):
 
 def cmd_report(args):
     runs = [report.load(p) for p in args.results]
-    notes = open(args.notes).read() if args.notes else None
+    if args.notes:
+        with open(args.notes) as f:
+            notes = f.read()
+    else:
+        notes = None
     md = report.build(runs, title=args.title, question=args.question,
                       verdict=args.verdict, notes=notes, setups=args.setups,
                       group=not args.no_group)
@@ -223,7 +227,7 @@ def cmd_compare(args):
                     args.suite, get(args.suite), cfg, max_turns=args.max_turns)
                 p = os.path.join(outdir, f"{_slug(label)}.json")
                 with open(p, "w") as f:
-                    json.dump(dict(summary=summary, results=results), f, indent=2)
+                    json.dump({"summary": summary, "results": results}, f, indent=2)
                 paths.append(p)
                 metric = "accuracy" if summary.get("kind") == "s1" else "pass@1"
                 line = f"  -> {metric} {summary['pass_at_1'] * 100:.1f} %"
@@ -417,7 +421,7 @@ def _harness_models(args):
     names = [args.harness] if args.harness_explicit else list(H.HARNESSES)
     for name in names:
         probe = H.get(name)
-        ok, detail = probe.probe()
+        _ok, detail = probe.probe()
         print(f"\n{name}: {detail}")
         for provider, model in hmodels.catalogue(probe):
             print(f"  {hmodels.spec(provider, model)}")
@@ -533,7 +537,7 @@ def _harness_run(args, endpoint, live=False):
     out = _ensure_unique_path(out)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w") as f:
-        json.dump(dict(summary=summary, results=results), f, indent=2)
+        json.dump({"summary": summary, "results": results}, f, indent=2)
 
     _print_harness_summary(h, summary)
     print(f"\nwritten to {out}")

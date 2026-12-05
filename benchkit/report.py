@@ -163,7 +163,7 @@ def group_runs(runs):
         if key is not None:
             index[key] = len(groups)
         groups.append(
-            dict(key=key, label=_label(r), suite_hash=r["summary"].get("suite_hash"), members=[r])
+            {"key": key, "label": _label(r), "suite_hash": r["summary"].get("suite_hash"), "members": [r]}
         )
     return groups
 
@@ -305,7 +305,7 @@ def pool(group):
     pooled["solve_rate_ci"] = list(ci) if ci else None
     if any(efficiency(s) is not None for s in S):
         solved = [(s.get("pass_at_1") or 0) * g for s, g in zip(S, gens)]
-        pooled["efficiency"] = _weighted([dict(e=efficiency(s)) for s in S], "e", solved)
+        pooled["efficiency"] = _weighted([{"e": efficiency(s)} for s in S], "e", solved)
     if any(s.get("cost") for s in S):
         pooled["cost"] = _pool_cost([s.get("cost") for s in S], "generations")
     if any(s.get("cost_by_task") for s in S):
@@ -316,13 +316,13 @@ def pool(group):
         }
 
     # solve rate ranks, so it is what each re-run is quoted on
-    return dict(
-        summary=pooled,
-        _path=members[0]["_path"],
-        _members=[m["_path"] for m in members],
-        _member_metric="pass_at_1",
-        _member_scores=[s.get("pass_at_1") or 0.0 for s in S],
-    )
+    return {
+        "summary": pooled,
+        "_path": members[0]["_path"],
+        "_members": [m["_path"] for m in members],
+        "_member_metric": "pass_at_1",
+        "_member_scores": [s.get("pass_at_1") or 0.0 for s in S],
+    }
 
 
 def _label(run):
@@ -421,15 +421,15 @@ def _setup_of(run):
     # run under the built-in loop and rank three harnesses inside one block.
     block = s.get("harness") or {}
     harness = cfg.get("harness") or block.get("harness") or block.get("name") or BUILTIN_HARNESS
-    return dict(
-        harness=harness,
-        thinking=bool(cfg.get("thinking")),
-        config=cfg.get("serving_config") or "not recorded",
+    return {
+        "harness": harness,
+        "thinking": bool(cfg.get("thinking")),
+        "config": cfg.get("serving_config") or "not recorded",
         # a swept row that deliberately used the live launcher says so; only a
         # file that never recorded the field at all is "not recorded"
-        model=cfg.get("served_model_id") or cfg.get("model") or "?",
-        samples=cfg.get("samples"),
-    )
+        "model": cfg.get("served_model_id") or cfg.get("model") or "?",
+        "samples": cfg.get("samples"),
+    }
 
 
 def _blocks(runs):

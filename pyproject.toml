@@ -25,6 +25,14 @@ target-version = "py310"
 exclude = ["results/"]
 line-length = 100
 
+[tool.ruff.lint]
+# E402 is in the default selection of ruff <= 0.6.x but not of newer
+# releases. Pin it explicitly so the deliberate `sys.path` bootstrap in
+# benchkit/cli.py (and its `# noqa: E402` markers) means the same thing
+# under every ruff version — otherwise newer ruff's RUF100 reads those
+# load-bearing directives as unused.
+extend-select = ["E402"]
+
 [tool.coverage.run]
 source = ["benchkit"]
 branch = true
