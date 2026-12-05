@@ -63,7 +63,7 @@
               <span><strong>3</strong> machines</span>
               <span><strong>5</strong> harnesses</span>
               <span><strong>28</strong> one-shot tasks</span>
-              <span><strong>16</strong> agentic tasks</span>
+              <span><strong>6</strong> active agentic ranking tasks</span>
               <span class="volt">validate 28/28</span>
             </div>
             <p class="crosslink">Judging typed decisions instead? <a href="system-one.html">System One benchmark v3 — 200 decision questions →</a></p>
@@ -102,7 +102,7 @@
         </header>
 
         <div class="chart-block">
-          <div class="chart-title">Solve rate · agentic-hard · think-OFF</div>
+          <div class="chart-title">Solve rate · agentic-hard-v1 (historical) · think-OFF</div>
           <p class="chart-question" id="harness-question"></p>
           <div class="bar-rows" id="harness-bars" role="list" aria-label="Solve rate by harness, 0 to 100"></div>
           <p class="bar-legend" aria-hidden="true"><i></i> shaded: the leader's 95% interval — inside it, indistinguishable at a glance</p>
@@ -185,14 +185,13 @@
                 <th scope="col" role="columnheader" data-lb-key="machine"><button type="button" class="sort">Machine</button></th>
                 <th scope="col" role="columnheader" class="num" data-lb-key="all"><button type="button" class="sort">all <span class="th-sub">pass@1 · tok/s</span></button></th>
                 <th scope="col" role="columnheader" class="num" data-lb-key="agentic-hard" aria-sort="descending"><button type="button" class="sort">agentic-hard <span class="th-sub">solve · tok/s</span></button></th>
-                <th scope="col" role="columnheader" class="num" data-lb-key="agentic-all"><button type="button" class="sort">agentic-all <span class="th-sub">solve · tok/s</span></button></th>
                 <th scope="col" role="columnheader" class="num" data-lb-key="speed"><button type="button" class="sort">Best speed <span class="th-sub">mean tok/s</span></button></th>
               </tr>
             </thead>
             <tbody id="leaderboard-body" role="rowgroup"></tbody>
           </table>
         </div>
-        <p class="chart-note leaderboard-note">Ranked by best <span class="mono">agentic-hard</span> solve rate by default; click a suite or speed column to rerank. A margin whose 95% interval includes zero is noise — hover a dot for its row's interval; one-sample live rows are noisier still.</p>
+        <p class="chart-note leaderboard-note">Ranked by best <span class="mono">agentic-hard</span> solve rate by default; click a suite or speed column to rerank. <span class="mono">agentic-all</span> stays in the run ledger as the complete validation/historical inventory, not a headline ranking suite; pre-retirement <span class="mono">agentic-hard</span> rows remain visible there too, but only active-hash rows may rank. A margin whose 95% interval includes zero is noise — hover a dot for its row's interval; one-sample live rows are noisier still.</p>
 
         <div class="chart-title ledger-title">Run ledger · every measured arm</div>
         <details class="model-picker" data-model-picker></details>

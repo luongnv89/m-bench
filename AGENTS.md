@@ -101,7 +101,7 @@ This rewrites `MODEL_ID`, restarts the service, waits for health, runs both mode
 model, restores the original, and writes the report. **It takes the endpoint down for
 minutes per swap — confirm with a human first if anyone else uses it.**
 
-`--suite` accepts the agentic suites too (`agentic`, `agentic-hard`, `agentic-repo`, `agentic-all`);
+`--suite` accepts the agentic suites too (`agentic`, `agentic-hard`, `agentic-hard-v1`, `agentic-repo`, `agentic-all`);
 compare then runs the tool-calling loop and reports solve rate, efficiency, calls vs par and turns,
 with `--max-turns` bounding each task exactly as in `./bench run`.
 

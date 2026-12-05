@@ -284,7 +284,7 @@ def _sweep_harness(args, setup):
     if kind(args.suite) != "agentic":
         raise SystemExit(f"setup {setup.resolved_label(args.model)!r} runs through "
                          f"a harness, which needs an agentic suite; --suite is "
-                         f"{args.suite!r} (try agentic, agentic-hard, agentic-repo, agentic-all)")
+                         f"{args.suite!r} (try an agentic suite; see ./bench suites)")
     # A sweep exists to measure *this* endpoint, so a harness in a sweep is
     # always pointed at it rather than at its own configured providers.
     endpoint = args.endpoint or args.base_url
@@ -517,7 +517,7 @@ def _harness_run(args, endpoint, live=False):
     tasks = get(args.suite)
     if kind(args.suite) != "agentic":
         raise SystemExit("harness runs need an agentic suite "
-                         "(agentic, agentic-hard, agentic-repo, agentic-all)")
+                         "(see ./bench suites)")
     ok, detail = h.available()
     if not ok:
         raise SystemExit(f"harness {h.name!r} is not usable here: {detail}")
@@ -759,7 +759,7 @@ def _parser_harness(sub):
     s.add_argument("--suite", default="agentic-hard", choices=list(SUITES))
     s.add_argument("--samples", type=int, default=HARNESS_SAMPLES,
                    help=f"samples per task (default {HARNESS_SAMPLES}: at 1, one task "
-                        "flipping moves an 8-task solve rate by 12.5 points)")
+                        "flipping moves a small-suite solve rate sharply)")
     s.add_argument("--concurrency", type=int, default=2)
     s.add_argument("--thinking", action="store_true")
     s.add_argument("--timeout", type=int, default=900, help="seconds per task")
@@ -805,7 +805,7 @@ def _parser_setup(sub):
     s.add_argument("--suite", default="agentic-hard", choices=list(SUITES))
     s.add_argument("--samples", type=int, default=HARNESS_SAMPLES,
                    help=f"samples per task (default {HARNESS_SAMPLES}: at 1, one task "
-                        "flipping moves an 8-task solve rate by 12.5 points)")
+                        "flipping moves a small-suite solve rate sharply)")
     s.add_argument("--concurrency", type=int, default=2)
     s.add_argument("--thinking", action="store_true")
     s.add_argument("--timeout", type=int, default=900, help="seconds per task")
