@@ -1,4 +1,5 @@
 """bench — validate suites, run them against an endpoint, and write the report."""
+
 import argparse
 import datetime as _dt
 import json
@@ -23,53 +24,68 @@ def _confirm_restart(unit: str, model_id: str, yes: bool) -> None:
     """
     if yes:
         return
-    answer = input(
-        f"\n⚠ This will restart unit {unit!r} and serve {model_id!r}. "
-        f"Continue? [y/N] "
-    )
+    answer = input(f"\n⚠ This will restart unit {unit!r} and serve {model_id!r}. Continue? [y/N] ")
     if answer.strip().lower() != "y":
         raise SystemExit("restart declined — no changes made")
 
 
 def _print_agentic(r):
     mark = "PASS" if r["passed"] else "FAIL"
-    print(f"  {mark}  {r['task']:<24} s{r['sample']} "
-          f"{r['turns']:>3} turns {r['tool_calls']:>3} calls "
-          f"({r['failed_calls']} failed) {r['stop_reason']:<12} "
-          f"{r.get('completion_tokens') or 0:>6}tok {(r.get('elapsed') or 0):6.1f}s"
-          + (f"   <{str(r.get('error'))[:60]}>" if not r["passed"] else ""), flush=True)
+    print(
+        f"  {mark}  {r['task']:<24} s{r['sample']} "
+        f"{r['turns']:>3} turns {r['tool_calls']:>3} calls "
+        f"({r['failed_calls']} failed) {r['stop_reason']:<12} "
+        f"{r.get('completion_tokens') or 0:>6}tok {(r.get('elapsed') or 0):6.1f}s"
+        + (f"   <{str(r.get('error'))[:60]}>" if not r["passed"] else ""),
+        flush=True,
+    )
 
 
 def _print_result(r):
     mark = "PASS" if r["passed"] else "FAIL"
-    print(f"  {mark}  {r['task']:<20} s{r['sample']} "
-          f"{r.get('completion_tokens') or 0:>6}tok "
-          f"{(r.get('elapsed') or 0):6.1f}s "
-          f"{(r.get('tok_s') or 0):5.1f}tok/s"
-          + (f"   <{str(r.get('error'))[:70]}>" if not r["passed"] else ""), flush=True)
+    print(
+        f"  {mark}  {r['task']:<20} s{r['sample']} "
+        f"{r.get('completion_tokens') or 0:>6}tok "
+        f"{(r.get('elapsed') or 0):6.1f}s "
+        f"{(r.get('tok_s') or 0):5.1f}tok/s"
+        + (f"   <{str(r.get('error'))[:70]}>" if not r["passed"] else ""),
+        flush=True,
+    )
 
 
 def _headline_lines(summary):
     """Solve rate (with its 95% CI), efficiency and cost as separate lines (#86/#87)."""
     solve = summary.get("pass_at_1") or 0.0
     ci = report.solve_ci(summary)
-    ci_txt = (f"(95% CI {ci[0] * 100:.1f}–{ci[1] * 100:.1f}, "
-              f"n={report.generations(summary)})" if ci else "(95% CI n/a)")
+    ci_txt = (
+        f"(95% CI {ci[0] * 100:.1f}–{ci[1] * 100:.1f}, n={report.generations(summary)})"
+        if ci
+        else "(95% CI n/a)"
+    )
     # an s1 run's pass fraction is its accuracy; the field stays pass_at_1
     metric = "accuracy" if summary.get("kind") == "s1" else "solve rate"
     lines = [f"{metric:<23}{solve * 100:.1f} %  {ci_txt}"]
     if summary.get("kind") == "agentic":
         eff = report.efficiency(summary)
-        lines.append("efficiency             "
-                     + (f"{eff * 100:.1f} %" if eff is not None else "n/a")
-                     + "  (par / calls, solved tasks only; reported separately)")
+        lines.append(
+            "efficiency             "
+            + (f"{eff * 100:.1f} %" if eff is not None else "n/a")
+            + "  (par / calls, solved tasks only; reported separately)"
+        )
     cost = summary.get("cost") or {}
     if cost.get("tokens_reported"):
-        side = [f"{v:,.0f}" if v is not None else "—"
-                for v in (cost.get("input_tokens"), cost.get("output_tokens"))]
-        lines.append(f"tokens / task          {side[0]} in / {side[1]} out"
-                     + (f"  ({cost['tokens_reported']}/{cost.get('generations')} reported)"
-                        if cost["tokens_reported"] < (cost.get("generations") or 0) else ""))
+        side = [
+            f"{v:,.0f}" if v is not None else "—"
+            for v in (cost.get("input_tokens"), cost.get("output_tokens"))
+        ]
+        lines.append(
+            f"tokens / task          {side[0]} in / {side[1]} out"
+            + (
+                f"  ({cost['tokens_reported']}/{cost.get('generations')} reported)"
+                if cost["tokens_reported"] < (cost.get("generations") or 0)
+                else ""
+            )
+        )
     else:
         lines.append("tokens / task          not reported (recorded as null)")
     if cost.get("seconds") is not None:
@@ -90,12 +106,13 @@ def _execute_suite(suite, tasks, cfg, max_turns=None, keep_code=False):
     """
     if kind(suite) == "agentic":
         from benchkit.agentic import loop
+
         extra = {} if max_turns is None else {"max_turns": max_turns}
         return loop.run(tasks, cfg, on_result=_print_agentic, **extra)
     if kind(suite) == "s1":
         from benchkit import s1_runner
-        return s1_runner.run(tasks, cfg, on_result=_print_result,
-                             keep_code=keep_code)
+
+        return s1_runner.run(tasks, cfg, on_result=_print_result, keep_code=keep_code)
     return runner.run(tasks, cfg, on_result=_print_result, keep_code=keep_code)
 
 
@@ -112,11 +129,13 @@ def cmd_validate(args):
     tasks = get(args.suite)
     if kind(args.suite) == "agentic":
         from benchkit.agentic.loop import validate
+
         return 1 if validate(tasks) else 0
     if kind(args.suite) == "s1":
         # no executable reference exists for a decision task; what can be
         # proven is that the data itself is well-formed
         from benchkit.s1_runner import validate as lint
+
         return 1 if lint(tasks) else 0
     bad = 0
     for t in tasks:
@@ -137,18 +156,25 @@ def cmd_validate(args):
 def cmd_run(args):
     tasks = get(args.suite)
     cfg = runner.Config.from_env(
-        base_url=args.base_url, model=args.model, label=args.label,
-        thinking=args.thinking, max_tokens=args.max_tokens, samples=args.samples,
-        concurrency=args.concurrency, test_timeout=args.test_timeout,
+        base_url=args.base_url,
+        model=args.model,
+        label=args.label,
+        thinking=args.thinking,
+        max_tokens=args.max_tokens,
+        samples=args.samples,
+        concurrency=args.concurrency,
+        test_timeout=args.test_timeout,
     )
     if not cfg.label:
         cfg.label = f"{cfg.model} think-{'ON' if cfg.thinking else 'OFF'} {cfg.max_tokens // 1000}k"
-    print(f"suite={args.suite} ({len(tasks)} tasks)  {cfg.label}\n"
-          f"endpoint={cfg.base_url}  samples={cfg.samples}  concurrency={cfg.concurrency}\n",
-          flush=True)
-    summary, results = _execute_suite(args.suite, tasks, cfg,
-                                      max_turns=args.max_turns,
-                                      keep_code=args.keep_code)
+    print(
+        f"suite={args.suite} ({len(tasks)} tasks)  {cfg.label}\n"
+        f"endpoint={cfg.base_url}  samples={cfg.samples}  concurrency={cfg.concurrency}\n",
+        flush=True,
+    )
+    summary, results = _execute_suite(
+        args.suite, tasks, cfg, max_turns=args.max_turns, keep_code=args.keep_code
+    )
 
     out = args.out or os.path.join(RESULTS, _stamp(), f"{_slug(cfg.label)}.json")
     out = _ensure_unique_path(out)
@@ -159,20 +185,32 @@ def cmd_run(args):
     print("\n" + "=" * 64)
     for line in _headline_lines(summary):
         print(line)
-    print("by difficulty          " + "  ".join(
-        f"{k}={v * 100:.1f}%" for k, v in summary["by_difficulty"].items() if v is not None))
+    print(
+        "by difficulty          "
+        + "  ".join(
+            f"{k}={v * 100:.1f}%" for k, v in summary["by_difficulty"].items() if v is not None
+        )
+    )
     print(f"wall                   {summary['wall_seconds']:.0f} s")
     print(f"mean output tokens     {summary['mean_completion_tokens'] or 0:.0f}")
     print(f"truncated / errored    {summary['truncated']} / {summary['errored']}")
     if summary.get("kind") == "agentic":
-        print(f"agent score            {summary['agent_score'] * 100:.1f}   "
-              "(composite solve x efficiency; does not rank)")
-        print(f"mean calls vs par      {summary['mean_tool_calls'] or 0:.1f} vs "
-              f"{summary['mean_par_calls'] or 0:.1f}")
-        print(f"mean turns / calls     {summary['mean_turns'] or 0:.1f} / {summary['mean_tool_calls'] or 0:.1f}")
+        print(
+            f"agent score            {summary['agent_score'] * 100:.1f}   "
+            "(composite solve x efficiency; does not rank)"
+        )
+        print(
+            f"mean calls vs par      {summary['mean_tool_calls'] or 0:.1f} vs "
+            f"{summary['mean_par_calls'] or 0:.1f}"
+        )
+        print(
+            f"mean turns / calls     {summary['mean_turns'] or 0:.1f} / {summary['mean_tool_calls'] or 0:.1f}"
+        )
         print(f"valid tool-call rate   {(summary['valid_call_rate'] or 0) * 100:.1f} %")
         print(f"malformed / unknown    {summary['malformed_args']} / {summary['unknown_tools']}")
-        print(f"turn-limit / stalled   {summary['hit_turn_limit']} / {summary['stalled_no_tool_call']}")
+        print(
+            f"turn-limit / stalled   {summary['hit_turn_limit']} / {summary['stalled_no_tool_call']}"
+        )
     print("=" * 64)
     print(f"\nwritten to {out}")
     return 0
@@ -185,15 +223,23 @@ def cmd_report(args):
             notes = f.read()
     else:
         notes = None
-    md = report.build(runs, title=args.title, question=args.question,
-                      verdict=args.verdict, notes=notes, setups=args.setups,
-                      group=not args.no_group)
+    md = report.build(
+        runs,
+        title=args.title,
+        question=args.question,
+        verdict=args.verdict,
+        notes=notes,
+        setups=args.setups,
+        group=not args.no_group,
+    )
     out = args.out or os.path.join(os.path.dirname(args.results[0]), "REPORT.md")
     if os.path.exists(out) and not args.force:
         # results/ is append-only, and the default output path lands straight in
         # a finished campaign's directory.
-        raise SystemExit(f"refusing to overwrite an existing report: {out}\n"
-                         "Pass --out <path> to write elsewhere, or --force.")
+        raise SystemExit(
+            f"refusing to overwrite an existing report: {out}\n"
+            "Pass --out <path> to write elsewhere, or --force."
+        )
     with open(out, "w") as f:
         f.write(md)
     print(f"written to {out}")
@@ -203,6 +249,7 @@ def cmd_report(args):
 def cmd_compare(args):
     """Full pipeline: swap the local vLLM to each model, run the suite, report."""
     from benchkit import serving
+
     stamp = _stamp()
     outdir = os.path.join(RESULTS, f"{stamp}-{_slug(args.title)}")
     os.makedirs(outdir, exist_ok=True)
@@ -214,17 +261,22 @@ def cmd_compare(args):
             print(f"\n=== swapping to {model_id} ===", flush=True)
             _confirm_restart(serving.UNIT, model_id, args.yes)
             serving.swap_to(model_id)
-            for thinking in ([False, True] if args.both_modes else [args.thinking]):
+            for thinking in [False, True] if args.both_modes else [args.thinking]:
                 label = f"{model_id.split('/')[-1]} think-{'ON' if thinking else 'OFF'}"
                 cfg = runner.Config(
-                    base_url=args.base_url, model=args.model, label=label,
+                    base_url=args.base_url,
+                    model=args.model,
+                    label=label,
                     thinking=thinking,
                     max_tokens=args.max_tokens_think if thinking else args.max_tokens,
-                    samples=args.samples, concurrency=args.concurrency,
-                    test_timeout=args.test_timeout)
+                    samples=args.samples,
+                    concurrency=args.concurrency,
+                    test_timeout=args.test_timeout,
+                )
                 print(f"\n--- {label} ---", flush=True)
                 summary, results = _execute_suite(
-                    args.suite, get(args.suite), cfg, max_turns=args.max_turns)
+                    args.suite, get(args.suite), cfg, max_turns=args.max_turns
+                )
                 p = os.path.join(outdir, f"{_slug(label)}.json")
                 with open(p, "w") as f:
                     json.dump({"summary": summary, "results": results}, f, indent=2)
@@ -236,11 +288,13 @@ def cmd_compare(args):
                     line += f" (95% CI {ci[0] * 100:.0f}–{ci[1] * 100:.0f})"
                 if summary.get("kind") == "agentic":
                     eff = report.efficiency(summary)
-                    line += ("  efficiency "
-                             + (f"{eff * 100:.1f} %" if eff is not None else "n/a")
-                             + f"  {summary['mean_tool_calls']:.1f} calls vs par "
-                             f"{summary['mean_par_calls']:.1f}"
-                             f"  {summary['mean_turns']:.1f} turns")
+                    line += (
+                        "  efficiency "
+                        + (f"{eff * 100:.1f} %" if eff is not None else "n/a")
+                        + f"  {summary['mean_tool_calls']:.1f} calls vs par "
+                        f"{summary['mean_par_calls']:.1f}"
+                        f"  {summary['mean_turns']:.1f} turns"
+                    )
                 print(f"{line}  ({p})", flush=True)
     finally:
         if original and args.restore:
@@ -250,8 +304,7 @@ def cmd_compare(args):
             except Exception as e:  # noqa: BLE001 — log the failure, never mask the original
                 print(f"WARNING: could not restore {original}: {e}", file=sys.stderr)
 
-    md = report.build([report.load(p) for p in paths], title=args.title,
-                      question=args.question)
+    md = report.build([report.load(p) for p in paths], title=args.title, question=args.question)
     out = os.path.join(outdir, "REPORT.md")
     with open(out, "w") as f:
         f.write(md)
@@ -266,6 +319,7 @@ def _sweep_model(args, setup):
     is answered before the first endpoint restart rather than after it.
     """
     from benchkit.harness import models as hmodels
+
     spec = setup.model or args.model
     try:
         # in endpoint mode the id is whatever the server reports, so it is taken
@@ -286,15 +340,16 @@ def _sweep_harness(args, setup):
     from benchkit import harness as H
 
     if kind(args.suite) != "agentic":
-        raise SystemExit(f"setup {setup.resolved_label(args.model)!r} runs through "
-                         f"a harness, which needs an agentic suite; --suite is "
-                         f"{args.suite!r} (try an agentic suite; see ./bench suites)")
+        raise SystemExit(
+            f"setup {setup.resolved_label(args.model)!r} runs through "
+            f"a harness, which needs an agentic suite; --suite is "
+            f"{args.suite!r} (try an agentic suite; see ./bench suites)"
+        )
     # A sweep exists to measure *this* endpoint, so a harness in a sweep is
     # always pointed at it rather than at its own configured providers.
     endpoint = args.endpoint or args.base_url
     provider, model = _sweep_model(args, setup)
-    h = H.get(setup.harness,
-              H.HarnessConfig(provider=provider, model=model, base_url=endpoint))
+    h = H.get(setup.harness, H.HarnessConfig(provider=provider, model=model, base_url=endpoint))
     ok, detail = h.available()
     if not ok:
         raise SystemExit(f"harness {h.name!r} is not usable here: {detail}")
@@ -312,26 +367,38 @@ def _sweep_execute(args, setup, label):
     tasks = get(args.suite)
     if not setup.harness:
         cfg = runner.Config(
-            base_url=args.base_url, model=setup.model or args.model, label=label,
+            base_url=args.base_url,
+            model=setup.model or args.model,
+            label=label,
             thinking=setup.thinking,
             max_tokens=args.max_tokens_think if setup.thinking else args.max_tokens,
-            samples=args.samples, concurrency=args.concurrency,
+            samples=args.samples,
+            concurrency=args.concurrency,
             test_timeout=args.test_timeout,
-            serving_config=setup.config or setup.config_name, harness="")
+            serving_config=setup.config or setup.config_name,
+            harness="",
+        )
         return _execute_suite(args.suite, tasks, cfg, max_turns=args.max_turns)
 
     from benchkit.harness import runner as hrunner
 
     h = _sweep_harness(args, setup)
     endpoint = args.endpoint or args.base_url
-    cfg = runner.Config(base_url=endpoint, model=h.model_spec, label=label,
-                        thinking=setup.thinking, max_tokens=0,
-                        samples=args.samples, concurrency=args.concurrency,
-                        test_timeout=args.test_timeout,
-                        serving_config=setup.config or setup.config_name,
-                        harness=h.name)
-    return hrunner.run(h, tasks, cfg, on_result=_print_agentic,
-                       timeout=args.timeout, keep_dirs=False)
+    cfg = runner.Config(
+        base_url=endpoint,
+        model=h.model_spec,
+        label=label,
+        thinking=setup.thinking,
+        max_tokens=0,
+        samples=args.samples,
+        concurrency=args.concurrency,
+        test_timeout=args.test_timeout,
+        serving_config=setup.config or setup.config_name,
+        harness=h.name,
+    )
+    return hrunner.run(
+        h, tasks, cfg, on_result=_print_agentic, timeout=args.timeout, keep_dirs=False
+    )
 
 
 def cmd_sweep(args):
@@ -345,16 +412,14 @@ def cmd_sweep(args):
     from benchkit import serving
     from benchkit import sweep as S
 
-    setups = S.parse_setups(args.setups, known_harnesses=_harness_names(),
-                            default_model=args.model)
+    setups = S.parse_setups(args.setups, known_harnesses=_harness_names(), default_model=args.model)
     if args.dry_run:
         S.check_sweepable(setups, serving)
         print(S.plan(setups, default_model=args.model))
         needed = S.configs_needing_swap(setups)
         print("\nendpoint restarts: " + (", ".join(needed) if needed else "none"))
         if needed and not args.yes_restart_endpoint:
-            print("  -> would ask for approval first "
-                  "(or pass --yes-restart-endpoint)")
+            print("  -> would ask for approval first (or pass --yes-restart-endpoint)")
         return 0
 
     S.check_sweepable(setups, serving)
@@ -367,23 +432,27 @@ def cmd_sweep(args):
     # Every collision is found now, not after a restart and an hour of runs.
     outdir = os.path.join(RESULTS, f"{_stamp()}-{_slug(args.title)}")
     out = os.path.join(outdir, "REPORT.md")
-    taken = [p for p in [out] + S.result_paths(setups, outdir, args.model)
-             if os.path.exists(p)]
+    taken = [p for p in [out] + S.result_paths(setups, outdir, args.model) if os.path.exists(p)]
     if taken:
-        raise SystemExit("refusing to overwrite files from an earlier campaign:\n"
-                         + "\n".join(f"  {p}" for p in taken)
-                         + "\nGive this sweep a different --title.")
-    print(f"suite={args.suite}  {S._n(len(setups), 'setup')}  "
-          f"results -> {outdir}\n")
+        raise SystemExit(
+            "refusing to overwrite files from an earlier campaign:\n"
+            + "\n".join(f"  {p}" for p in taken)
+            + "\nGive this sweep a different --title."
+        )
+    print(f"suite={args.suite}  {S._n(len(setups), 'setup')}  results -> {outdir}\n")
 
     paths = S.run_sweep(
-        setups, outdir,
+        setups,
+        outdir,
         execute=lambda setup, label: _sweep_execute(args, setup, label),
-        serving=serving, assume_yes=args.yes_restart_endpoint,
-        default_model=args.model)
+        serving=serving,
+        assume_yes=args.yes_restart_endpoint,
+        default_model=args.model,
+    )
 
-    md = report.build([report.load(p) for p in paths], title=args.title,
-                      question=args.question, setups=True)
+    md = report.build(
+        [report.load(p) for p in paths], title=args.title, question=args.question, setups=True
+    )
     with open(out, "w") as f:
         f.write(md)
     print(f"\nreport written to {out}")
@@ -410,6 +479,7 @@ def cmd_harness(args):
 
 def _harness_list():
     from benchkit import harness as H
+
     for name in H.HARNESSES:
         ok, detail = H.get(name).probe()
         print(f"{name:<12} {'ok     ' if ok else 'MISSING'} {detail}")
@@ -418,6 +488,7 @@ def _harness_list():
 def _harness_models(args):
     from benchkit import harness as H
     from benchkit.harness import models as hmodels
+
     names = [args.harness] if args.harness_explicit else list(H.HARNESSES)
     for name in names:
         probe = H.get(name)
@@ -431,6 +502,7 @@ def _harness_pick(args, endpoint):
     """Which model to benchmark, resolved from the user's own harness config."""
     from benchkit import harness as H
     from benchkit.harness import models as hmodels
+
     probe = H.get(args.harness, H.HarnessConfig(base_url=endpoint))
     entries = [] if endpoint else hmodels.catalogue(probe)
     spec = args.model or os.environ.get("BENCH_HARNESS_MODEL") or ""
@@ -443,10 +515,16 @@ def _harness_pick(args, endpoint):
 
 def _harness_config(args, h, base_url, live=False):
     """The Config one harness run records, label included."""
-    cfg = runner.Config(base_url=base_url, model=h.model_spec,
-                        label=args.label, thinking=args.thinking, max_tokens=0,
-                        samples=args.samples, concurrency=args.concurrency,
-                        test_timeout=args.test_timeout)
+    cfg = runner.Config(
+        base_url=base_url,
+        model=h.model_spec,
+        label=args.label,
+        thinking=args.thinking,
+        max_tokens=0,
+        samples=args.samples,
+        concurrency=args.concurrency,
+        test_timeout=args.test_timeout,
+    )
     if live:
         # Stamp live mode on the run config so a report can tell a measurement
         # of the user's daily setup from one of an isolated harness (#76).
@@ -461,10 +539,12 @@ def _harness_config(args, h, base_url, live=False):
         # The model belongs in the label: two runs of the same harness on
         # different models are the whole point, and a file named after the
         # harness alone would overwrite one with the other.
-        cfg.label = (f"{h.name} {'live ' if live else ''}"
-                     f"{_slug(str(h.model_spec))} "
-                     + "".join(f"{k}-{v} " for k, v in knobs.items())
-                     + f"think-{'ON' if args.thinking else 'OFF'}")
+        cfg.label = (
+            f"{h.name} {'live ' if live else ''}"
+            f"{_slug(str(h.model_spec))} "
+            + "".join(f"{k}-{v} " for k, v in knobs.items())
+            + f"think-{'ON' if args.thinking else 'OFF'}"
+        )
     return cfg
 
 
@@ -488,8 +568,7 @@ def _harness_kwargs(args):
             continue
         if HARNESS_KNOBS.get(args.harness) != knob:
             owner = next(n for n, k in HARNESS_KNOBS.items() if k == knob)
-            raise SystemExit(f"--{knob} applies to --harness {owner} only, "
-                             f"not {args.harness!r}")
+            raise SystemExit(f"--{knob} applies to --harness {owner} only, not {args.harness!r}")
         kw[knob] = value
     return kw
 
@@ -499,10 +578,14 @@ def _print_harness_summary(h, summary):
     print(f"harness / model        {h.name} / {h.model_spec}")
     for line in _headline_lines(summary):
         print(line)
-    print(f"agent score            {summary['agent_score'] * 100:.1f}   "
-          "(composite solve x efficiency; does not rank)")
-    print(f"mean calls vs par      {summary['mean_tool_calls'] or 0:.1f} vs "
-          f"{summary['mean_par_calls'] or 0:.1f}")
+    print(
+        f"agent score            {summary['agent_score'] * 100:.1f}   "
+        "(composite solve x efficiency; does not rank)"
+    )
+    print(
+        f"mean calls vs par      {summary['mean_tool_calls'] or 0:.1f} vs "
+        f"{summary['mean_par_calls'] or 0:.1f}"
+    )
     print(f"mean turns             {summary['mean_turns'] or 0:.1f}")
     print(f"valid tool-call rate   {(summary['valid_call_rate'] or 0) * 100:.1f} %")
     print(f"wall                   {summary['wall_seconds']:.0f} s")
@@ -515,24 +598,29 @@ def _harness_run(args, endpoint, live=False):
 
     kw = _harness_kwargs(args)
     provider, model = _harness_pick(args, endpoint)
-    h = H.get(args.harness,
-              H.HarnessConfig(provider=provider, model=model, base_url=endpoint,
-                              live=live), **kw)
+    h = H.get(
+        args.harness,
+        H.HarnessConfig(provider=provider, model=model, base_url=endpoint, live=live),
+        **kw,
+    )
     tasks = get(args.suite)
     if kind(args.suite) != "agentic":
-        raise SystemExit("harness runs need an agentic suite "
-                         "(see ./bench suites)")
+        raise SystemExit("harness runs need an agentic suite (see ./bench suites)")
     ok, detail = h.available()
     if not ok:
         raise SystemExit(f"harness {h.name!r} is not usable here: {detail}")
 
     cfg = _harness_config(args, h, endpoint or "(harness)", live=live)
-    print(f"harness={h.name}{'+live' if live else ''}  {detail}\n"
-          f"suite={args.suite} ({len(tasks)} tasks)  "
-          f"{cfg.label}  samples={cfg.samples} concurrency={cfg.concurrency}\n", flush=True)
+    print(
+        f"harness={h.name}{'+live' if live else ''}  {detail}\n"
+        f"suite={args.suite} ({len(tasks)} tasks)  "
+        f"{cfg.label}  samples={cfg.samples} concurrency={cfg.concurrency}\n",
+        flush=True,
+    )
 
-    summary, results = hrunner.run(h, tasks, cfg, on_result=_print_agentic,
-                                   timeout=args.timeout, keep_dirs=args.keep_dirs)
+    summary, results = hrunner.run(
+        h, tasks, cfg, on_result=_print_agentic, timeout=args.timeout, keep_dirs=args.keep_dirs
+    )
     out = args.out or os.path.join(RESULTS, _stamp(), f"{_slug(cfg.label)}.json")
     out = _ensure_unique_path(out)
     os.makedirs(os.path.dirname(out), exist_ok=True)
@@ -545,10 +633,13 @@ def _harness_run(args, endpoint, live=False):
         # A live run is judged on its own setup, so the advice section is part
         # of the deliverable, not an extra step. Same append-only rule as the
         # result json: never overwrite a report from an earlier campaign.
-        md = report.build([report.load(out)], title=f"Live setup: {h.name}",
-                          question=(f"Is {h.name}'s current setup any good, and "
-                                    f"what should improve?"),
-                          verdict=None, advice=True)
+        md = report.build(
+            [report.load(out)],
+            title=f"Live setup: {h.name}",
+            question=(f"Is {h.name}'s current setup any good, and what should improve?"),
+            verdict=None,
+            advice=True,
+        )
         rpt = os.path.join(os.path.dirname(out), "REPORT-live.md")
         rpt = _ensure_unique_path(rpt)
         with open(rpt, "w") as f:
@@ -571,6 +662,7 @@ def cmd_setup(args):
 
 def cmd_configs(args):
     from benchkit import serving
+
     active = serving.current_model()
     ok, skipped = serving.sweepable_configs()
     for name, model_id, _ in ok:
@@ -587,6 +679,7 @@ def cmd_configs(args):
 def cmd_apply(args):
     """Install a known-good config as the active launcher, optionally restarting."""
     from benchkit import serving
+
     prev = serving.current_model()
     path, model_id = serving.apply_config(args.name)
     print(f"installed {os.path.relpath(path, HERE)} -> start-qwen.sh")
@@ -603,6 +696,7 @@ def cmd_apply(args):
 
 def _harness_names():
     from benchkit.harness import HARNESSES
+
     return list(HARNESSES)
 
 
@@ -634,10 +728,14 @@ def _ensure_unique_path(path: str) -> str:
 
 def _common_args(sp):
     sp.add_argument("--suite", default="all", choices=list(SUITES))
-    sp.add_argument("--base-url", default=os.environ.get("BENCH_BASE_URL",
-                                                         "http://localhost:8001/v1"))
-    sp.add_argument("--model", default=os.environ.get("BENCH_MODEL", "montimage-dgx-spark"),
-                    help="model name to send in the request (the served alias)")
+    sp.add_argument(
+        "--base-url", default=os.environ.get("BENCH_BASE_URL", "http://localhost:8001/v1")
+    )
+    sp.add_argument(
+        "--model",
+        default=os.environ.get("BENCH_MODEL", "montimage-dgx-spark"),
+        help="model name to send in the request (the served alias)",
+    )
     sp.add_argument("--samples", type=int, default=2)
     sp.add_argument("--concurrency", type=int, default=4)
     sp.add_argument("--test-timeout", type=int, default=60)
@@ -664,8 +762,12 @@ def _parser_run(sub):
     s.add_argument("--label", default="", help="human name for this run, used in the report")
     s.add_argument("--out", help="result json path (default: results/<date>/<label>.json)")
     s.add_argument("--keep-code", action="store_true", help="store each generated program")
-    s.add_argument("--max-turns", type=int, default=25,
-                   help="agentic suite: tool-calling turns before the task is abandoned")
+    s.add_argument(
+        "--max-turns",
+        type=int,
+        default=25,
+        help="agentic suite: tool-calling turns before the task is abandoned",
+    )
     s.set_defaults(func=cmd_run)
 
 
@@ -676,148 +778,228 @@ def _parser_report(sub):
     s.add_argument("--question")
     s.add_argument("--verdict")
     s.add_argument("--notes", help="path to a Markdown file inserted as analysis")
-    s.add_argument("--setups", action="store_true",
-                   help="add the ranked-setups section, as `bench sweep` writes it "
-                        "— rebuilds a sweep's ranking from its result files")
-    s.add_argument("--no-group", action="store_true",
-                   help="report every file as its own run instead of pooling re-runs "
-                        "of one label with the same suite_hash as samples of one run")
-    s.add_argument("--force", action="store_true",
-                   help="overwrite the output file if it already exists")
+    s.add_argument(
+        "--setups",
+        action="store_true",
+        help="add the ranked-setups section, as `bench sweep` writes it "
+        "— rebuilds a sweep's ranking from its result files",
+    )
+    s.add_argument(
+        "--no-group",
+        action="store_true",
+        help="report every file as its own run instead of pooling re-runs "
+        "of one label with the same suite_hash as samples of one run",
+    )
+    s.add_argument(
+        "--force", action="store_true", help="overwrite the output file if it already exists"
+    )
     s.add_argument("--out")
     s.set_defaults(func=cmd_report)
 
 
 def _parser_compare(sub):
-    s = sub.add_parser("compare", help="swap the local vLLM between models and report (DGX box only)")
+    s = sub.add_parser(
+        "compare", help="swap the local vLLM between models and report (DGX box only)"
+    )
     _common_args(s)
     s.add_argument("models", nargs="+", help="Hugging Face model ids to serve in turn")
     s.add_argument("--title", default="Model comparison")
     s.add_argument("--question")
     s.add_argument("--thinking", action="store_true")
-    s.add_argument("--both-modes", action="store_true",
-                   help="run each model twice, thinking off then on")
+    s.add_argument(
+        "--both-modes", action="store_true", help="run each model twice, thinking off then on"
+    )
     s.add_argument("--max-tokens", type=int, default=6000)
     s.add_argument("--max-tokens-think", type=int, default=16000)
-    s.add_argument("--max-turns", type=int, default=25,
-                   help="agentic suite: tool-calling turns before the task is abandoned")
-    s.add_argument("--no-restore", dest="restore", action="store_false",
-                   help="leave the last model serving instead of restoring the original")
-    s.add_argument("--yes", action="store_true",
-                   help="skip the restart confirmation prompt")
+    s.add_argument(
+        "--max-turns",
+        type=int,
+        default=25,
+        help="agentic suite: tool-calling turns before the task is abandoned",
+    )
+    s.add_argument(
+        "--no-restore",
+        dest="restore",
+        action="store_false",
+        help="leave the last model serving instead of restoring the original",
+    )
+    s.add_argument("--yes", action="store_true", help="skip the restart confirmation prompt")
     s.set_defaults(func=cmd_compare)
 
 
 def _parser_sweep(sub):
-    s = sub.add_parser("sweep",
-                       help="sweep an explicit setup matrix (config x harness x "
-                            "thinking) and rank the setups")
+    s = sub.add_parser(
+        "sweep",
+        help="sweep an explicit setup matrix (config x harness x thinking) and rank the setups",
+    )
     _common_args(s)
-    s.add_argument("--setup", dest="setups", action="append", default=[],
-                   metavar="config=...,harness=...,model=...,thinking=...",
-                   help="one setup, repeatable. Keys: config (a `bench configs` "
-                        "name; omit to use whatever is already serving), harness "
-                        "(omit for benchkit's own loop), model, thinking "
-                        "(on|off|both), label. Setups are explicit on purpose: "
-                        "independent axes cross-product into combinations that "
-                        "cannot exist.")
+    s.add_argument(
+        "--setup",
+        dest="setups",
+        action="append",
+        default=[],
+        metavar="config=...,harness=...,model=...,thinking=...",
+        help="one setup, repeatable. Keys: config (a `bench configs` "
+        "name; omit to use whatever is already serving), harness "
+        "(omit for benchkit's own loop), model, thinking "
+        "(on|off|both), label. Setups are explicit on purpose: "
+        "independent axes cross-product into combinations that "
+        "cannot exist.",
+    )
     s.add_argument("--title", default="Setup sweep")
     s.add_argument("--question")
     s.add_argument("--max-tokens", type=int, default=6000)
     s.add_argument("--max-tokens-think", type=int, default=16000)
-    s.add_argument("--max-turns", type=int, default=25,
-                   help="agentic suite: tool-calling turns before the task is abandoned")
-    s.add_argument("--timeout", type=int, default=900,
-                   help="harness setups: seconds per task")
-    s.add_argument("--endpoint", default="",
-                   help="endpoint to point harness setups at "
-                        "(default: --base-url, i.e. the endpoint being swept)")
-    s.add_argument("--yes-restart-endpoint", action="store_true",
-                   help="approve restarting the shared serving endpoint once per "
-                        "serving config in the matrix. Without it a sweep that "
-                        "needs a restart refuses to start (CLAUDE.md: never "
-                        "restart a shared endpoint without explicit approval).")
-    s.add_argument("--dry-run", action="store_true",
-                   help="print the matrix and the restart plan, run nothing")
+    s.add_argument(
+        "--max-turns",
+        type=int,
+        default=25,
+        help="agentic suite: tool-calling turns before the task is abandoned",
+    )
+    s.add_argument("--timeout", type=int, default=900, help="harness setups: seconds per task")
+    s.add_argument(
+        "--endpoint",
+        default="",
+        help="endpoint to point harness setups at "
+        "(default: --base-url, i.e. the endpoint being swept)",
+    )
+    s.add_argument(
+        "--yes-restart-endpoint",
+        action="store_true",
+        help="approve restarting the shared serving endpoint once per "
+        "serving config in the matrix. Without it a sweep that "
+        "needs a restart refuses to start (CLAUDE.md: never "
+        "restart a shared endpoint without explicit approval).",
+    )
+    s.add_argument(
+        "--dry-run", action="store_true", help="print the matrix and the restart plan, run nothing"
+    )
     s.set_defaults(func=cmd_sweep)
 
 
 def _parser_harness(sub):
-    s = sub.add_parser("harness",
-                       help="run a suite through a real coding harness (opencode, pi, ...)")
-    s.add_argument("harness_cmd", nargs="?", default="run",
-                   choices=["run", "list", "models"],
-                   help="run a suite, list installed harnesses, or list their models")
-    s.add_argument("--harness", default="pi",
-                   help="which harness to drive: " + ", ".join(_harness_names()))
-    s.add_argument("--model", "-m", "--harness-model", dest="model", default="",
-                   help="model to benchmark, as <provider>/<model> or any unique "
-                        "part of it, from your own harness config "
-                        "(default: BENCH_HARNESS_MODEL, else ask)")
+    s = sub.add_parser(
+        "harness", help="run a suite through a real coding harness (opencode, pi, ...)"
+    )
+    s.add_argument(
+        "harness_cmd",
+        nargs="?",
+        default="run",
+        choices=["run", "list", "models"],
+        help="run a suite, list installed harnesses, or list their models",
+    )
+    s.add_argument(
+        "--harness", default="pi", help="which harness to drive: " + ", ".join(_harness_names())
+    )
+    s.add_argument(
+        "--model",
+        "-m",
+        "--harness-model",
+        dest="model",
+        default="",
+        help="model to benchmark, as <provider>/<model> or any unique "
+        "part of it, from your own harness config "
+        "(default: BENCH_HARNESS_MODEL, else ask)",
+    )
     s.add_argument("--provider", help="restrict --model to one provider")
-    s.add_argument("--endpoint", default="",
-                   help="OpenAI-compatible endpoint to point the harness at for "
-                        "this run instead of using its configured providers, "
-                        "without touching your harness config "
-                        "(default: BENCH_HARNESS_ENDPOINT)")
+    s.add_argument(
+        "--endpoint",
+        default="",
+        help="OpenAI-compatible endpoint to point the harness at for "
+        "this run instead of using its configured providers, "
+        "without touching your harness config "
+        "(default: BENCH_HARNESS_ENDPOINT)",
+    )
     s.add_argument("--suite", default="agentic-hard", choices=list(SUITES))
-    s.add_argument("--samples", type=int, default=HARNESS_SAMPLES,
-                   help=f"samples per task (default {HARNESS_SAMPLES}: at 1, one task "
-                        "flipping moves a small-suite solve rate sharply)")
+    s.add_argument(
+        "--samples",
+        type=int,
+        default=HARNESS_SAMPLES,
+        help=f"samples per task (default {HARNESS_SAMPLES}: at 1, one task "
+        "flipping moves a small-suite solve rate sharply)",
+    )
     s.add_argument("--concurrency", type=int, default=2)
     s.add_argument("--thinking", action="store_true")
     s.add_argument("--timeout", type=int, default=900, help="seconds per task")
     s.add_argument("--test-timeout", type=int, default=60)
     s.add_argument("--label", default="")
     s.add_argument("--out")
-    s.add_argument("--keep-dirs", action="store_true",
-                   help="leave each task's working directory on disk for inspection")
+    s.add_argument(
+        "--keep-dirs",
+        action="store_true",
+        help="leave each task's working directory on disk for inspection",
+    )
     _add_knob_args(s)
     s.set_defaults(func=cmd_harness)
 
 
 def _add_knob_args(s):
     """--effort / --variant, shared by `bench harness run` and `bench setup run`."""
-    s.add_argument("--effort", default="",
-                   help="claude-code only: reasoning effort passed to `claude "
-                        "--effort` (e.g. low, medium, high). Recorded in the "
-                        "result and the auto label")
-    s.add_argument("--variant", default="",
-                   help="opencode only: model variant passed to `opencode run "
-                        "--variant` (e.g. high, max). Recorded in the result "
-                        "and the auto label")
+    s.add_argument(
+        "--effort",
+        default="",
+        help="claude-code only: reasoning effort passed to `claude "
+        "--effort` (e.g. low, medium, high). Recorded in the "
+        "result and the auto label",
+    )
+    s.add_argument(
+        "--variant",
+        default="",
+        help="opencode only: model variant passed to `opencode run "
+        "--variant` (e.g. high, max). Recorded in the result "
+        "and the auto label",
+    )
 
 
 def _parser_setup(sub):
     """`bench setup` — benchmark the harness's live, as-used configuration."""
-    s = sub.add_parser("setup",
-                       help="benchmark a harness with its live configuration "
-                            "(skills, MCP servers, settings included) and get "
-                            "improvement suggestions")
-    s.add_argument("setup_cmd", nargs="?", default="run", choices=["run"],
-                   help="run the live-setup benchmark")
-    s.add_argument("--harness", default="pi",
-                   help="which harness to drive: " + ", ".join(_harness_names()))
-    s.add_argument("--model", "-m", dest="model", default="",
-                   help="model to benchmark, as <provider>/<model> or any unique "
-                        "part of it (default: BENCH_HARNESS_MODEL, else ask; the "
-                        "harness's own default model is usually what you want)")
+    s = sub.add_parser(
+        "setup",
+        help="benchmark a harness with its live configuration "
+        "(skills, MCP servers, settings included) and get "
+        "improvement suggestions",
+    )
+    s.add_argument(
+        "setup_cmd", nargs="?", default="run", choices=["run"], help="run the live-setup benchmark"
+    )
+    s.add_argument(
+        "--harness", default="pi", help="which harness to drive: " + ", ".join(_harness_names())
+    )
+    s.add_argument(
+        "--model",
+        "-m",
+        dest="model",
+        default="",
+        help="model to benchmark, as <provider>/<model> or any unique "
+        "part of it (default: BENCH_HARNESS_MODEL, else ask; the "
+        "harness's own default model is usually what you want)",
+    )
     s.add_argument("--provider", help="restrict --model to one provider")
-    s.add_argument("--endpoint", default="",
-                   help="optional endpoint for the model itself; the harness's "
-                        "live configuration is still used unchanged")
+    s.add_argument(
+        "--endpoint",
+        default="",
+        help="optional endpoint for the model itself; the harness's "
+        "live configuration is still used unchanged",
+    )
     s.add_argument("--suite", default="agentic-hard", choices=list(SUITES))
-    s.add_argument("--samples", type=int, default=HARNESS_SAMPLES,
-                   help=f"samples per task (default {HARNESS_SAMPLES}: at 1, one task "
-                        "flipping moves a small-suite solve rate sharply)")
+    s.add_argument(
+        "--samples",
+        type=int,
+        default=HARNESS_SAMPLES,
+        help=f"samples per task (default {HARNESS_SAMPLES}: at 1, one task "
+        "flipping moves a small-suite solve rate sharply)",
+    )
     s.add_argument("--concurrency", type=int, default=2)
     s.add_argument("--thinking", action="store_true")
     s.add_argument("--timeout", type=int, default=900, help="seconds per task")
     s.add_argument("--test-timeout", type=int, default=60)
     s.add_argument("--label", default="")
     s.add_argument("--out")
-    s.add_argument("--keep-dirs", action="store_true",
-                   help="leave each task's working directory on disk for inspection")
+    s.add_argument(
+        "--keep-dirs",
+        action="store_true",
+        help="leave each task's working directory on disk for inspection",
+    )
     _add_knob_args(s)
     s.set_defaults(func=cmd_setup)
 
@@ -830,10 +1012,10 @@ def _parser_configs(sub):
 def _parser_apply(sub):
     s = sub.add_parser("apply", help="install a known-good config as the active launcher")
     s.add_argument("name", help="config name from `bench configs`")
-    s.add_argument("--restart", action="store_true",
-                   help="restart the vLLM service and wait until it serves")
-    s.add_argument("--yes", action="store_true",
-                   help="skip the restart confirmation prompt")
+    s.add_argument(
+        "--restart", action="store_true", help="restart the vLLM service and wait until it serves"
+    )
+    s.add_argument("--yes", action="store_true", help="skip the restart confirmation prompt")
     s.set_defaults(func=cmd_apply)
 
 
@@ -858,8 +1040,7 @@ def main(argv=None):
     args = _build_parser().parse_args(argv)
     # `bench harness models` lists every installed harness; naming one narrows
     # it. argparse cannot tell a default from an explicit `--harness pi`.
-    args.harness_explicit = any(a == "--harness" or a.startswith("--harness=")
-                                for a in argv)
+    args.harness_explicit = any(a == "--harness" or a.startswith("--harness=") for a in argv)
     return args.func(args) or 0
 
 

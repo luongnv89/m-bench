@@ -46,7 +46,9 @@ RUFF = shutil.which("ruff")
 def ruff_available(rule):
     """True when the ruff on PATH knows *rule* (RUF059 postdates the pin)."""
     probe = subprocess.run(
-        [RUFF, "rule", rule], capture_output=True, check=False,
+        [RUFF, "rule", rule],
+        capture_output=True,
+        check=False,
     )
     return probe.returncode == 0
 
@@ -58,13 +60,17 @@ class TestLintCleanup(unittest.TestCase):
     def _check(self, select, files):
         return subprocess.run(
             [RUFF, "check", "--select", select, *files],
-            cwd=REPO_ROOT, capture_output=True, text=True, check=False,
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
         )
 
     def test_cleaned_files_stay_clean_of_the_fixed_rules(self):
         res = self._check(CORE_RULES, CLEANED_FILES)
         self.assertEqual(
-            res.returncode, 0,
+            res.returncode,
+            0,
             f"lint debt reintroduced into the files cleaned for #118/#120:\n{res.stdout}",
         )
 
@@ -73,7 +79,8 @@ class TestLintCleanup(unittest.TestCase):
             self.skipTest("the ruff on PATH predates RUF059")
         res = self._check("RUF059", CLEANED_FILES)
         self.assertEqual(
-            res.returncode, 0,
+            res.returncode,
+            0,
             f"unused unpacked variables reintroduced:\n{res.stdout}",
         )
 
@@ -89,13 +96,15 @@ class TestLintCleanup(unittest.TestCase):
         if "sys.path.insert" not in src:
             self.skipTest("the sys.path bootstrap is gone — nothing to suppress")
         self.assertIn(
-            "# noqa: E402", src,
+            "# noqa: E402",
+            src,
             "benchkit/cli.py imports benchkit after sys.path.insert; without "
             "the noqa markers E402 fails under the project's ruff configuration",
         )
         res = self._check("E402", ["benchkit/cli.py"])
         self.assertEqual(
-            res.returncode, 0,
+            res.returncode,
+            0,
             f"benchkit/cli.py is not E402-clean:\n{res.stdout}",
         )
 

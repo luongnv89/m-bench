@@ -163,7 +163,12 @@ def group_runs(runs):
         if key is not None:
             index[key] = len(groups)
         groups.append(
-            {"key": key, "label": _label(r), "suite_hash": r["summary"].get("suite_hash"), "members": [r]}
+            {
+                "key": key,
+                "label": _label(r),
+                "suite_hash": r["summary"].get("suite_hash"),
+                "members": [r],
+            }
         )
     return groups
 
