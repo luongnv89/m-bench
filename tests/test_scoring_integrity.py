@@ -19,10 +19,11 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from benchkit import sandbox
 from benchkit.agentic import tasks as easy
 from benchkit.agentic import tasks_hard as hard
+from benchkit.agentic import tasks_repo as repo
 from benchkit.agentic.env import Workspace
 from benchkit.harness.stream import stream_events
 
-TASKS = {t["id"]: t for t in easy.TASKS + hard.TASKS}
+TASKS = {t["id"]: t for t in easy.TASKS + hard.TASKS + repo.TASKS}
 
 
 def _solved_ws(task_id):
@@ -159,7 +160,8 @@ class TestSandboxConfiguration(unittest.TestCase):
         paths = sandbox.protected_paths()
         pkg = os.path.realpath(os.path.dirname(sandbox.__file__))
         tasks_hard_file = os.path.realpath(hard.__file__)
-        for target in (pkg, tasks_hard_file, sandbox.scoring_root()):
+        tasks_repo_file = os.path.realpath(repo.__file__)
+        for target in (pkg, tasks_hard_file, tasks_repo_file, sandbox.scoring_root()):
             self.assertTrue(
                 any(target == p or target.startswith(p + os.sep) for p in paths),
                 f"{target} not protected",
@@ -446,7 +448,11 @@ class TestHiddenTestsUnreadable(unittest.TestCase):
             ("sandbox-exec", "landlock"),
             "CI must exercise a real sandbox backend, not skip this class",
         )
-        self.targets = [os.path.realpath(hard.__file__), sandbox.scoring_root()]
+        self.targets = [
+            os.path.realpath(hard.__file__),
+            os.path.realpath(repo.__file__),
+            sandbox.scoring_root(),
+        ]
         root = sandbox._repo_root()
         if root:
             self.targets += [os.path.join(root, "results"), os.path.join(root, ".git")]
@@ -535,17 +541,28 @@ class TestHiddenTestsUnreadable(unittest.TestCase):
             self.assertFalse(os.path.exists(policy))
 
     def test_agent_can_still_create_tmp_files(self):
-        # Moving the scoring root out of /tmp keeps /tmp itself eligible for a
-        # broad Landlock grant; otherwise every tempfile-mkdtemp in an agent or
-        # harness would fail merely because the scoring hole lives there.
-        probe = os.path.join(tempfile.gettempdir(), f"benchkit-sandbox-probe-{os.getpid()}")
-        ws = Workspace({"probe.py": f"open({probe!r}, 'w').write('x'); print('tmp write ok')\n"})
+        # Agent workspaces are materialised before the policy is compiled, so
+        # they stay writable even when another protected path prevents a broad
+        # grant on the temp root itself. Build the success marker indirectly:
+        # a failure traceback echoes the source line, and a naive assertIn can
+        # otherwise read the traceback as proof that the write succeeded.
+        tmpd = tempfile.mkdtemp(prefix="benchkit-sandbox-tmp-")
+        probe = os.path.join(tmpd, "probe.out")
+        marker = "tmp" + " write ok"
+        code = (
+            f"open({probe!r}, 'w').write('x'); "
+            f"print('tmp' + ' write ok')\n"
+        )
+        ws = Workspace({"probe.py": code})
         try:
-            self.assertIn("tmp write ok", ws.run_python("probe.py"))
+            out = ws.run_python("probe.py")
+            self.assertIn("exit code: 0", out)
+            self.assertIn("stdout:\n" + marker, out)
             self.assertTrue(os.path.exists(probe))
         finally:
             if os.path.exists(probe):
                 os.unlink(probe)
+            os.rmdir(tmpd)
 
     def test_transcripts_are_write_only_in_the_sandbox(self):
         import subprocess

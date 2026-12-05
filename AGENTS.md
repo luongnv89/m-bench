@@ -44,7 +44,7 @@ Do not proceed until `/models` returns the model you intend to test.
 ```bash
 pip install -e .
 ./bench validate                  # must print 28/28
-./bench validate --suite agentic-all   # must print 16/16
+./bench validate --suite agentic-all   # must print 19/19
 ./bench validate --suite system1        # must print 200/200 (data lint, v3)
 ./bench validate --suite system1-v2     # must print 200/200 (v2 reference)
 ./bench validate --suite system1-legacy # must print 23/23 (historical v1)
@@ -101,7 +101,7 @@ This rewrites `MODEL_ID`, restarts the service, waits for health, runs both mode
 model, restores the original, and writes the report. **It takes the endpoint down for
 minutes per swap — confirm with a human first if anyone else uses it.**
 
-`--suite` accepts the agentic suites too (`agentic`, `agentic-hard`, `agentic-all`);
+`--suite` accepts the agentic suites too (`agentic`, `agentic-hard`, `agentic-repo`, `agentic-all`);
 compare then runs the tool-calling loop and reports solve rate, efficiency, calls vs par and turns,
 with `--max-turns` bounding each task exactly as in `./bench run`.
 
@@ -133,8 +133,9 @@ splices in your own written analysis; write that file first.
 
 Re-running a label writes `<label>.1.json`, `<label>.2.json` beside the first file.
 The report pools files that share a label **and** a `suite_hash` (and the same harness,
-thinking mode, model and serving config) into one row: pass@1 over every generation,
-samples per task summed, so the confidence interval covers the pooled sample count. *Raw data*
+thinking mode, model, serving config and system-under-test hash) into one row:
+pass@1 over every generation, samples per task summed, so the confidence interval covers
+the pooled sample count. *Raw data*
 lists the member files and each re-run's score. Files that predate `suite_hash` are
 never pooled; the caveats name any label they repeat. Grouping only reads the files.
 `--no-group` reports every file as its own run.

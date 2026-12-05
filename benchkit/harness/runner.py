@@ -1,4 +1,5 @@
 """Run a suite through a real coding harness instead of benchkit's own tool loop."""
+
 import concurrent.futures as cf
 import time
 from dataclasses import asdict
@@ -6,19 +7,26 @@ from dataclasses import asdict
 from .. import sandbox
 from ..agentic import loop as agentic_loop
 from ..fingerprint import stamp
-from .base import run_task
+from ..sut import begin_collection
+from .base import PREFLIGHT_TIMEOUT, run_task
 
 
 def run(harness, tasks, cfg, on_result=None, timeout=900, keep_dirs=False):
     ok, detail = harness.available()
     if not ok:
         raise SystemExit(f"harness {harness.name!r} is not usable here: {detail}")
+    ok, detail = harness.preflight(timeout=min(PREFLIGHT_TIMEOUT, timeout), thinking=cfg.thinking)
+    if not ok:
+        raise SystemExit(
+            f"harness {harness.name!r} failed its preflight probe: {detail}; no result file written"
+        )
     sandbox.warn_if_unprotected()
+    harness_block = harness.describe()
+    sut_collection = begin_collection(cfg, harness_block=harness_block)
 
     def work(item):
         task, i = item
-        r = run_task(harness, task, i, timeout=timeout, thinking=cfg.thinking,
-                     keep_dir=keep_dirs)
+        r = run_task(harness, task, i, timeout=timeout, thinking=cfg.thinking, keep_dir=keep_dirs)
         if on_result:
             on_result(r)
         return r
@@ -30,7 +38,7 @@ def run(harness, tasks, cfg, on_result=None, timeout=900, keep_dirs=False):
     wall = time.perf_counter() - t0
 
     summary = agentic_loop.summarize(results, cfg, wall, len(tasks))
-    summary["harness"] = harness.describe()
+    summary["harness"] = harness_block
     # A harness charges its own overhead — system prompt, tool schemas, context
     # resends — which is invisible in output tokens and dominates the bill.
     ins = [r.get("input_tokens") or 0 for r in results]
@@ -39,4 +47,4 @@ def run(harness, tasks, cfg, on_result=None, timeout=900, keep_dirs=False):
     reas = [r.get("reasoning_tokens") or 0 for r in results]
     summary["mean_reasoning_tokens"] = sum(reas) / len(reas) if reas else None
     summary["config"] = asdict(cfg)
-    return stamp(summary, tasks), results
+    return stamp(summary, tasks, sut_collection), results

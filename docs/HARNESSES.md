@@ -67,6 +67,22 @@ ollama-qwen3-coder-latest think-OFF` — because benchmarking two models through
 the ordinary case, and a file named after the harness alone would overwrite one run with the
 other.
 
+### Preflight: fail before `results/`
+
+`available()` is only the static check — binary present, model selected, endpoint shaped
+correctly. Before the first task, the runner also launches **one minimal prompt** in a
+disposable workspace through exactly the adapter path a task would use: same staging, argv,
+environment, working directory and sandbox. Authentication failures, an inherited working
+directory the sandbox cannot read, and launch-time wiring errors are therefore reported before
+benchmark output is persisted. If the probe fails, the run exits and **no result file is
+written**; it never measures task competence and never counts as a sample.
+
+If a result file — usually an older one — nevertheless has every generation error at 0 turns
+with no tool calls, `bench report` opens with an **Invalid result files** warning naming the
+file and label. That shape is a setup measurement, not a model score. A mixed file stays
+valid: one zero-turn error among otherwise real attempts is a failed sample, not proof that
+the harness never launched.
+
 ## Benchmark your live setup (`bench setup`)
 
 `bench harness run` isolates on purpose: pi runs with `--no-extensions`, opencode with
@@ -266,10 +282,16 @@ and turns, stop reason and token totals from the single final `result` event.
 
 ### With `--endpoint`, it only works because the endpoint serves two APIs
 
-Without `--endpoint` the adapter runs your own Claude Code login untouched, and `--model`
-takes the usual aliases (`sonnet`, `opus`). Claude Code has no command that enumerates the
-models an account can reach, so `bench harness models` lists nothing for it and the id is
-taken at its word.
+Without `--endpoint`, authentication depends on the mode. Isolated `bench harness run`
+passes `--bare`, and bare mode accepts `ANTHROPIC_API_KEY` or an `apiKeyHelper` supplied
+through `--settings`; it never reads the OAuth/keychain subscription login. The adapter also
+passes `--setting-sources ""` and no `--settings`, so a subscription login cannot satisfy it.
+Preflight therefore refuses an isolated existing-auth run unless `ANTHROPIC_API_KEY` is set,
+before any result file is written, and says to use the key, `--endpoint`, or live mode
+instead. `bench setup` live mode does not pass `--bare`, so it uses the ordinary Claude Code
+login you use yourself. `--model` takes the usual aliases (`sonnet`, `opus`). Claude Code has
+no command that enumerates the models an account can reach, so `bench harness models` lists
+nothing for it and the id is taken at its word.
 
 With `--endpoint`, the API shape matters. Claude Code speaks the **Anthropic Messages API**.
 It has no OpenAI-compatibility mode, so

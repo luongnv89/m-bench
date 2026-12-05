@@ -1,0 +1,10 @@
+==============NVSMI LOG==============
+
+Timestamp                                              : Fri Dec  4 21:53:02 2026
+Driver Version                                         : 580.173.02
+CUDA Version                                           : 13.0
+
+Attached GPUs                                          : 1
+GPU 0000000F:01:00.0
+    Product Name                                       : NVIDIA GB10
+    Product Brand                                      : NVIDIA RTX

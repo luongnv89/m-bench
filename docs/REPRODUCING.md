@@ -65,7 +65,7 @@ Useful flags:
 
 | Flag | Default | Notes |
 |---|---|---|
-| `--suite` | `all` | `core16`, `hard12`, `all`, `system1`, `system1-v2`, `system1-legacy`, `agentic`, `agentic-hard`, `agentic-all` — see `./bench suites -v` |
+| `--suite` | `all` | `core16`, `hard12`, `all`, `system1`, `system1-v2`, `system1-legacy`, `agentic`, `agentic-hard`, `agentic-repo`, `agentic-all` — see `./bench suites -v` |
 | `--thinking` | off | Enables the model's reasoning block via `chat_template_kwargs` |
 | `--max-tokens` | 6000 | Raise to ~16000 with `--thinking`, or reasoning eats the budget |
 | `--samples` | 2 | Generations per task (`bench harness run` / `bench setup run`: 3). 2 is cheap; 5+ before trusting small gaps |
@@ -98,6 +98,33 @@ mermaid charts (pass@1, wall-clock, output tokens, accuracy by difficulty), a pe
 diff of the two best runs, your analysis, and the standing caveats.
 
 GitHub renders the mermaid charts inline, so the report is the shareable artefact.
+
+## System-under-test provenance
+
+Every result written at result schema version 2 or later carries two extra fields:
+
+- `sut`: a snapshot of the **system under test** collected when the run starts and again
+  when it ends — CPU topology, frequencies, governor, caches and NUMA; RAM, swap and
+  hugepages; GPU model, VRAM, driver, CUDA version, clocks and power limit; distro,
+  kernel, kernel command line, container runtime and Python; serving-engine name,
+  version, launch command, relevant environment, model id, quantisation and weights
+  identity; plus load, GPU utilisation, other GPU processes, temperature and throttle
+  state before, during and after the run. The harness entry records the m-bench version
+  and commit next to the existing `suite_hash`.
+- `sut_hash`: a deterministic hash of the stable hardware, OS and serving-engine fields
+  from both snapshots. Timestamps, process ids and measured background load are recorded
+  but deliberately excluded from the hash.
+
+Collection is best-effort because vLLM, llama.cpp, ollama, hosted APIs and different
+operating systems expose different evidence. A field whose source is unavailable is
+still present as `null`; its parent object's `_unavailable` map says why. It is never
+silently omitted. Secret-looking launch arguments and environment values are redacted.
+
+Reports include a **System under test** section. When compared runs have different
+`sut_hash` values, the report says whether hardware, OS or serving-engine fields differ
+and warns that the table compares systems rather than making a like-for-like model
+comparison. Result files written before schema version 2 do not have this block; they are
+shown as **not recorded**, and comparability with them cannot be checked retroactively.
 
 ## 6. On the DGX box: do all of it in one command
 
@@ -187,6 +214,29 @@ token usage, the cost is recorded as null and the report says *not reported*.
 
 If a model scores 100 on solve *and* near 100 on efficiency, this suite has stopped
 measuring too. Write the next one.
+
+## Repository scale with `agentic-repo`
+
+`agentic-repo` is the tier added when the small-file agentic suites saturated. Each task
+materialises a small service repository rather than a handful of independent modules:
+
+- tens of files across application code, services, integrations, utilities, docs,
+  fixtures and tests;
+- a declared third-party dependency (`aiohttp`) that the application genuinely uses;
+- architecture/runbook clues that must be reconciled with runtime behaviour;
+- cascading defects — the first reproduction is only the first layer, and fixing it
+  exposes the next failure;
+- scoring against hidden end-to-end assertions while the shipped repository tests are
+  restored/verified, so editing tests is not a solution.
+
+```bash
+./bench validate --suite agentic-repo    # 3/3 oracles solve their task
+./bench run --suite agentic-repo --samples 2 --max-turns 35 --label "my-model repo"
+```
+
+Use a higher `--max-turns` than for the small suites: repository navigation legitimately
+costs extra reads and test runs. Treat a turn-limit hit as a real agentic failure only
+after checking that the budget was not too small for the tier.
 
 ## The agentic suite
 

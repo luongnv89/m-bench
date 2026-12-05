@@ -3,7 +3,9 @@
 Only useful on the DGX Spark box described in SERVING.md. Everything else in
 benchkit works against any OpenAI-compatible endpoint and never imports this.
 """
+
 import datetime
+import hashlib
 import os
 import re
 import shutil
@@ -17,6 +19,7 @@ CONFIGS = os.path.join(HERE, "configs")
 LAUNCHER = os.path.join(HERE, "start-qwen.sh")
 UNIT = "vllm-qwen"
 HEALTH_URL = "http://127.0.0.1:8801/v1/models"
+IMAGE_RE = re.compile(r'^IMAGE="([^"]+)"', re.MULTILINE)
 MODEL_RE = re.compile(r'^MODEL_ID="([^"]+)"', re.MULTILINE)
 UNIT_RE = re.compile(r'^NAME="([^"$]+)"', re.MULTILINE)
 
@@ -112,6 +115,34 @@ def unit_of(src):
     """The systemd unit a recipe declares via NAME=, or None if it is dynamic."""
     m = UNIT_RE.search(src)
     return m.group(1) if m else None
+
+
+def launcher_metadata(launcher=LAUNCHER):
+    """Provenance for the active vLLM launcher, or ``(None, reason)``.
+
+    The launch script is part of the system under test: its hash identifies the
+    exact recipe even when two recipes serve the same model id.
+    """
+    if not os.path.exists(launcher):
+        return None, "the m-bench vLLM launcher is not present on this host"
+    try:
+        with open(launcher, encoding="utf-8") as f:
+            src = f.read()
+    except OSError as e:
+        return None, f"the m-bench vLLM launcher is not readable: {e}"
+    model = MODEL_RE.search(src)
+    unit = UNIT_RE.search(src)
+    image_match = IMAGE_RE.search(src)
+    image = image_match.group(1) if image_match else None
+    image_digest = image.split("@", 1)[1] if image and "@" in image else None
+    return {
+        "path": launcher,
+        "sha256": hashlib.sha256(src.encode()).hexdigest(),
+        "model_id": model.group(1) if model else None,
+        "systemd_unit": unit.group(1) if unit else None,
+        "image": image,
+        "image_digest": image_digest,
+    }, None
 
 
 def sweepable(src, unit=UNIT):

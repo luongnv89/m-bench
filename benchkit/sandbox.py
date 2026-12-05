@@ -547,7 +547,7 @@ def warn_if_unprotected(stream=None):
         why = "no sandbox mechanism is available on this platform"
     print(
         f"warning: hidden-test protection is incomplete ({why}); agent "
-        "subprocesses can read the hidden tests of agentic-hard tasks, so those "
+        "subprocesses can read the hidden tests of agentic tasks, so those "
         "scores are not tamper-proof.",
         file=stream or sys.stderr,
     )

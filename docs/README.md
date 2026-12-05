@@ -64,8 +64,15 @@ recorded under the suite name `system1`; the ledger labels them `system1-v2`. Hi
 used the name `system1`; the site labels them `system1-legacy` and version 1
 without changing the underlying results. Never carry a v1 score into the v2 chart.
 
-The v2 chart shades the leader's measured 95% accuracy interval. The historical
-charts retain their approximate 8-point noise band. Response count and wall-clock
+The v2 chart shades the leader's measured 95% accuracy interval; the v1 chart
+derives the same band from its chart-level generation count. On the LLM page every
+bar chart shades the leader's 95% Wilson interval and every derived comparison is
+decided by the 95% Newcombe interval of the difference — the retired fixed-point
+noise band must never come back. Rows carry `n` (generations behind the score) so
+the intervals can be computed at load time; a row without `n` draws no band and no
+verdict rather than a guessed one. Agentic ledger rows headline the solve rate
+(`agentScore` keeps the efficiency-weighted figure beside it) — confidence
+intervals are only meaningful on a true rate. Response count and wall-clock
 captions come from the selected version; 2 samples mean 800 responses on v2,
 and 98 on v1. The current report discloses three open questions that the gateway's
 64-candidate cap made unwinnable for both models; keep this caveat beside the scores.
