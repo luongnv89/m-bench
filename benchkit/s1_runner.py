@@ -101,17 +101,17 @@ def run(tasks, cfg, on_result=None, keep_code=False):
         try:
             gen = runner.generate(client, cfg, q, i, system=SYSTEM)
         except Exception as e:  # noqa: BLE001 — a dead backend must not kill the suite
-            r = dict(
-                task=q["id"],
-                difficulty=q["difficulty"],
-                sample=i,
-                passed=False,
-                error=f"generation failed: {e}",
-                tok_s=None,
-                ttft=None,
-                elapsed=None,
-                completion_tokens=None,
-            )
+            r = {
+                "task": q["id"],
+                "difficulty": q["difficulty"],
+                "sample": i,
+                "passed": False,
+                "error": f"generation failed: {e}",
+                "tok_s": None,
+                "ttft": None,
+                "elapsed": None,
+                "completion_tokens": None,
+            }
             if on_result:
                 on_result(r)
             return r
