@@ -1,0 +1,71 @@
+suite=all (28 tasks)  incumbent-think-on
+endpoint=http://localhost:8001/v1  samples=2  concurrency=4
+
+  PASS  roman                s1    260tok    4.1s  64.2tok/s
+  PASS  roman                s0    269tok    4.5s  60.3tok/s
+  PASS  two_sum              s0     78tok    5.6s  13.9tok/s
+  PASS  two_sum              s1    105tok    6.5s  16.2tok/s
+  PASS  balanced             s1    179tok    5.1s  35.3tok/s
+  PASS  balanced             s0    341tok    7.4s  46.1tok/s
+  PASS  word_freq            s0    336tok    9.9s  33.8tok/s
+  PASS  word_freq            s1    298tok   10.1s  29.5tok/s
+  PASS  lru_cache            s0    454tok   13.5s  33.7tok/s
+  FAIL  merge_intervals      s0    234tok   11.1s  21.0tok/s   <SyntaxError: invalid syntax>
+  PASS  merge_intervals      s1    230tok   13.8s  16.7tok/s
+  PASS  lru_cache            s1    926tok   19.9s  46.6tok/s
+  PASS  edit_distance        s0    206tok   10.8s  19.1tok/s
+  PASS  edit_distance        s1    292tok    9.4s  30.9tok/s
+  PASS  flatten_json         s1   2095tok   39.3s  53.4tok/s
+  PASS  version_cmp          s0    779tok   49.6s  15.7tok/s
+  PASS  flatten_json         s0   3379tok   60.8s  55.6tok/s
+  PASS  version_cmp          s1    686tok   59.1s  11.6tok/s
+  PASS  retry_decorator      s1    478tok   19.9s  24.0tok/s
+  PASS  retry_decorator      s0   1046tok   38.4s  27.2tok/s
+  PASS  sql_parse            s0   2073tok   48.0s  43.2tok/s
+  PASS  sql_parse            s1   2741tok   59.1s  46.3tok/s
+  PASS  topo_sort            s0   1012tok   53.8s  18.8tok/s
+  PASS  topo_sort            s1    806tok   58.9s  13.7tok/s
+  PASS  word_ladder          s0   1102tok   36.4s  30.2tok/s
+  PASS  word_ladder          s1   2061tok   48.2s  42.8tok/s
+  PASS  expr_eval            s0   2794tok   62.3s  44.8tok/s
+  PASS  expr_eval            s1   2358tok   72.9s  32.3tok/s
+  FAIL  diff_lines           s0   3427tok  103.3s  33.2tok/s   <AssertionError>
+  PASS  rate_limiter         s0    949tok   75.2s  12.6tok/s
+  PASS  diff_lines           s1   3465tok   97.1s  35.7tok/s
+  PASS  rate_limiter         s1    672tok   65.7s  10.2tok/s
+  PASS  regex_match          s0    956tok   36.4s  26.2tok/s
+  PASS  regex_match          s1    677tok   22.8s  29.7tok/s
+  PASS  weighted_intervals   s0    659tok   26.1s  25.2tok/s
+  PASS  weighted_intervals   s1    644tok   21.7s  29.7tok/s
+  PASS  json5_parse          s1   5596tok   96.5s  58.0tok/s
+  PASS  topo_batches         s0   1118tok  108.0s  10.3tok/s
+  PASS  json5_parse          s0   7068tok  126.1s  56.1tok/s
+  PASS  topo_batches         s1   1135tok  125.6s   9.0tok/s
+  PASS  wrap_min_raggedness  s0   3976tok   94.6s  42.0tok/s
+  PASS  unify                s0   2856tok  118.1s  24.2tok/s
+  PASS  wrap_min_raggedness  s1   7625tok  155.8s  48.9tok/s
+  PASS  unify                s1   3431tok  166.0s  20.7tok/s
+  PASS  range_module         s1   8243tok  202.0s  40.8tok/s
+  PASS  range_module         s0  15759tok  359.3s  43.9tok/s
+  PASS  cron_next            s0   9045tok  334.1s  27.1tok/s
+  FAIL  bigint_div           s0   2506tok  203.8s  12.3tok/s   <AssertionError>
+  PASS  bigint_div           s1   3464tok  154.9s  22.4tok/s
+  PASS  cron_next            s1  11194tok  444.6s  25.2tok/s
+  PASS  tx_dict              s0   9798tok  266.9s  36.7tok/s
+  PASS  tx_dict              s1   7918tok  237.7s  33.3tok/s
+  PASS  sql_select           s0  10428tok  341.9s  30.5tok/s
+  PASS  sql_select           s1  14563tok  380.9s  38.2tok/s
+  PASS  running_median       s1  11114tok  436.7s  25.5tok/s
+  FAIL  running_median       s0  16000tok  466.2s  34.3tok/s   <NameError: name 'MedianStream' is not defined>
+
+================================================================
+solve rate             92.9 %  (95% CI 83.0–97.2, n=56)
+tokens / task          148 in / 3,427 out
+time / task            109.0 s
+by difficulty          easy=100.0%  medium=87.5%  hard=93.8%
+wall                   1657 s
+mean output tokens     3427
+truncated / errored    1 / 0
+================================================================
+
+written to results/2026-12-12-exl3-vs-udq4kxl/incumbent-think-on.json

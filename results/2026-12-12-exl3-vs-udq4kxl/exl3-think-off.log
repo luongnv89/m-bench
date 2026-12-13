@@ -1,0 +1,71 @@
+suite=all (28 tasks)  exl3-think-off
+endpoint=http://127.0.0.1:5000/v1  samples=2  concurrency=4
+
+  PASS  two_sum              s0     69tok    4.3s  16.1tok/s
+  PASS  two_sum              s1     69tok    4.7s  14.6tok/s
+  PASS  roman                s1    163tok    6.1s  26.5tok/s
+  PASS  balanced             s0     95tok    1.8s  52.3tok/s
+  PASS  balanced             s1    101tok    2.0s  51.6tok/s
+  PASS  roman                s0    164tok    6.7s  24.3tok/s
+  PASS  word_freq            s1     91tok    1.8s  50.8tok/s
+  PASS  word_freq            s0     91tok    2.0s  44.5tok/s
+  PASS  lru_cache            s0    141tok    2.6s  54.4tok/s
+  PASS  lru_cache            s1    141tok    2.7s  53.1tok/s
+  PASS  merge_intervals      s0    118tok    3.0s  39.5tok/s
+  PASS  merge_intervals      s1    115tok    3.0s  38.6tok/s
+  PASS  edit_distance        s0    153tok    3.4s  45.3tok/s
+  PASS  edit_distance        s1    153tok    3.4s  45.2tok/s
+  PASS  flatten_json         s0    175tok    3.3s  53.6tok/s
+  PASS  version_cmp          s1    167tok    3.3s  50.3tok/s
+  PASS  retry_decorator      s0     94tok    1.9s  48.5tok/s
+  PASS  flatten_json         s1    299tok    5.5s  54.7tok/s
+  PASS  version_cmp          s0    257tok    5.1s  50.4tok/s
+  PASS  retry_decorator      s1    100tok    1.9s  52.8tok/s
+  PASS  sql_parse            s0    197tok    3.9s  51.1tok/s
+  PASS  sql_parse            s1    215tok    4.2s  51.2tok/s
+  PASS  topo_sort            s0    205tok    3.3s  62.0tok/s
+  PASS  topo_sort            s1    205tok    3.4s  60.7tok/s
+  PASS  word_ladder          s0    181tok    3.3s  55.5tok/s
+  PASS  word_ladder          s1    181tok    3.3s  55.1tok/s
+  PASS  diff_lines           s0    322tok    4.7s  68.9tok/s
+  PASS  diff_lines           s1    365tok    5.7s  64.4tok/s
+  PASS  rate_limiter         s0    164tok    2.7s  60.2tok/s
+  PASS  expr_eval            s1    740tok   11.2s  66.2tok/s
+  FAIL  rate_limiter         s1    252tok    5.3s  47.1tok/s   <NameError: name 'deque' is not defined. Did you mean: 'Deque'?>
+  FAIL  expr_eval            s0    936tok   15.6s  60.1tok/s   <ValueError: Unexpected unary minus>
+  FAIL  regex_match          s0    382tok    7.6s  50.5tok/s   <AssertionError>
+  PASS  regex_match          s1    372tok    6.9s  53.6tok/s
+  PASS  weighted_intervals   s0    340tok    7.1s  47.6tok/s
+  PASS  weighted_intervals   s1    321tok    6.3s  51.0tok/s
+  PASS  topo_batches         s0    301tok    5.2s  58.4tok/s
+  PASS  json5_parse          s0   1272tok   17.2s  74.1tok/s
+  FAIL  json5_parse          s1   1512tok   20.5s  73.9tok/s   <UnboundLocalError: cannot access local variable 'pos' where it is not >
+  FAIL  wrap_min_raggedness  s0   1012tok   16.7s  60.7tok/s   <IndexError: list index out of range>
+  FAIL  wrap_min_raggedness  s1    524tok    8.8s  59.4tok/s   <AssertionError>
+  PASS  unify                s0    490tok    6.7s  72.6tok/s
+  FAIL  range_module         s0    489tok    7.6s  63.9tok/s   <AssertionError>
+  FAIL  range_module         s1    527tok    8.0s  65.6tok/s   <AssertionError>
+  FAIL  cron_next            s0    799tok   12.2s  65.4tok/s   <AttributeError: type object 'datetime.datetime' has no attribute 'date>
+  FAIL  unify                s1   1578tok   25.3s  62.3tok/s   <AssertionError>
+  FAIL  bigint_div           s0    419tok    6.9s  60.6tok/s   <TypeError: unsupported operand type(s) for -: 'str' and 'str'>
+  PASS  cron_next            s1   1058tok   17.3s  61.1tok/s
+  FAIL  tx_dict              s0    548tok    8.4s  65.4tok/s   <AssertionError>
+  PASS  tx_dict              s1    585tok   10.6s  55.3tok/s
+  FAIL  bigint_div           s1    914tok   15.6s  58.4tok/s   <AssertionError>
+  FAIL  topo_batches         s1    263tok    4.2s  62.0tok/s   <TIMEOUT (60s)>
+  FAIL  sql_select           s0   1527tok   25.8s  59.1tok/s   <ModuleNotFoundError: No module named 'sqlparse'>
+  FAIL  sql_select           s1   2139tok   35.1s  61.0tok/s   <ValueError: Unexpected character '*' at position 7>
+  FAIL  running_median       s0   6000tok   91.6s  65.5tok/s   <AssertionError: remove missing should raise>
+  FAIL  running_median       s1   6000tok   94.8s  63.3tok/s   <AttributeError: 'MedianStream' object has no attribute 'median'>
+
+================================================================
+solve rate             67.9 %  (95% CI 54.8–78.6, n=56)
+tokens / task          149 in / 644 out
+time / task            10.7 s
+by difficulty          easy=100.0%  medium=87.5%  hard=50.0%
+wall                   203 s
+mean output tokens     644
+truncated / errored    2 / 0
+================================================================
+
+written to results/2026-12-12-exl3-vs-udq4kxl/exl3-think-off.json

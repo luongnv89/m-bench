@@ -127,6 +127,7 @@ as a model number.
 
 | Campaign | Question | Answer |
 |---|---|---|
+| [2026-12-12](results/2026-12-12-exl3-vs-udq4kxl/REPORT.md) | Can Mia-AiLab's EXL3 v2 4.0 bpw checkpoint replace the Qwen4 UD-Q4_K_XL llama.cpp endpoint on the DGX Spark? | **No as the default; a real speed win.** ~20 % faster decode (81.3 vs 67.7 tok/s) and roughly half the resident RAM (17.7 vs ~36 GB), but one-shot pass@1 is 80.4 vs 67.9 think-OFF and 92.9 vs 85.7 think-ON — both 95 % intervals include zero, so the quant-related correctness gap is directional only. The tool loop ties-to-better at n=6. EXL3 is a second endpoint for speed- or RAM-bound work, not the new default. |
 | [2026-12-04](results/2026-12-04-qwen4-gguf/REPORT.md) | Should `unsloth/Qwen4-35B-A3B-GGUF` replace Qwen3.6-35B-A3B-NVFP4? | **Yes, thinking ON.** 89.3 % vs 76.8 % one-shot pass@1, half the output tokens, roughly half the serving memory. Built-in agentic efficiency slightly favors the incumbent; the pi cross-check favors Qwen4 83.7 vs 74.2 at the same saturated solve rate. Margins remain noisy at n=2, so Qwen3.6 stays as rollback. |
 | [2026-08-17](results/2026-08-17-thinking-mode/) | Does thinking mode help a coding agent? | **No.** Thinking off: same or better pass@1, ~13x fewer output tokens, ~32x lower wall-clock |
 | [2026-08-18](results/2026-08-18-vllm-vs-ollama/) | vLLM vs ollama vs llama.cpp | vLLM wins from 3 concurrent clients up; prefix caching is off by default |

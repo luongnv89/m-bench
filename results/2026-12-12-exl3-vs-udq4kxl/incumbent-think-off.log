@@ -1,0 +1,71 @@
+suite=all (28 tasks)  incumbent-think-off
+endpoint=http://localhost:8001/v1  samples=2  concurrency=4
+
+  PASS  two_sum              s0     69tok    2.7s  25.8tok/s
+  PASS  two_sum              s1     73tok    2.7s  27.3tok/s
+  PASS  roman                s0    163tok    5.1s  32.2tok/s
+  PASS  roman                s1    170tok    5.3s  31.9tok/s
+  PASS  balanced             s0    101tok    4.2s  24.1tok/s
+  PASS  balanced             s1    110tok    4.6s  24.0tok/s
+  PASS  word_freq            s0     91tok    3.5s  26.1tok/s
+  PASS  word_freq            s1     91tok    3.7s  24.7tok/s
+  PASS  lru_cache            s0    141tok    4.0s  35.2tok/s
+  PASS  lru_cache            s1    141tok    4.1s  34.8tok/s
+  PASS  merge_intervals      s0    114tok    4.3s  26.6tok/s
+  PASS  merge_intervals      s1    114tok    4.2s  27.0tok/s
+  PASS  edit_distance        s0    153tok    4.4s  35.0tok/s
+  PASS  edit_distance        s1    151tok    4.3s  34.9tok/s
+  PASS  flatten_json         s1    216tok    5.6s  38.3tok/s
+  PASS  flatten_json         s0    295tok    7.3s  40.4tok/s
+  PASS  version_cmp          s0    147tok    6.0s  24.4tok/s
+  PASS  retry_decorator      s0    100tok    4.1s  24.2tok/s
+  PASS  retry_decorator      s1     97tok    4.5s  21.5tok/s
+  PASS  version_cmp          s1    298tok    9.7s  30.8tok/s
+  PASS  sql_parse            s1    200tok    5.4s  36.9tok/s
+  PASS  topo_sort            s0    194tok    6.8s  28.5tok/s
+  PASS  sql_parse            s0    494tok   12.0s  41.2tok/s
+  PASS  topo_sort            s1    205tok    9.7s  21.0tok/s
+  PASS  word_ladder          s0    182tok    8.2s  22.2tok/s
+  PASS  word_ladder          s1    197tok    6.9s  28.7tok/s
+  PASS  expr_eval            s1    672tok   13.1s  51.5tok/s
+  PASS  expr_eval            s0    941tok   17.5s  53.6tok/s
+  PASS  diff_lines           s1    317tok   17.2s  18.4tok/s
+  PASS  diff_lines           s0    485tok   19.4s  25.1tok/s
+  PASS  rate_limiter         s0    149tok   10.2s  14.6tok/s
+  PASS  rate_limiter         s1    152tok    7.9s  19.3tok/s
+  PASS  regex_match          s0    289tok    7.5s  38.6tok/s
+  PASS  regex_match          s1    293tok    7.3s  40.1tok/s
+  PASS  weighted_intervals   s1    436tok   11.3s  38.5tok/s
+  PASS  weighted_intervals   s0    476tok   12.8s  37.2tok/s
+  PASS  json5_parse          s1   1542tok   29.0s  53.1tok/s
+  PASS  topo_batches         s0    308tok   27.3s  11.3tok/s
+  FAIL  json5_parse          s0   2068tok   37.3s  55.4tok/s   <UnboundLocalError: cannot access local variable 'pos' where it is not >
+  PASS  topo_batches         s1    248tok   30.3s   8.2tok/s
+  FAIL  unify                s0    642tok   23.4s  27.5tok/s   <AssertionError>
+  PASS  unify                s1    526tok   22.7s  23.1tok/s
+  FAIL  range_module         s0    482tok    7.3s  66.3tok/s   <AssertionError>
+  PASS  range_module         s1    496tok    7.5s  65.9tok/s
+  PASS  cron_next            s1    734tok   10.7s  68.6tok/s
+  PASS  cron_next            s0    934tok   14.6s  64.1tok/s
+  PASS  bigint_div           s0    761tok   11.8s  64.4tok/s
+  PASS  bigint_div           s1    726tok   11.1s  65.6tok/s
+  FAIL  tx_dict              s1    819tok   12.5s  65.5tok/s   <AssertionError>
+  FAIL  wrap_min_raggedness  s1    761tok   16.4s  46.3tok/s   <TIMEOUT (60s)>
+  FAIL  tx_dict              s0   1303tok   21.0s  62.0tok/s   <AssertionError>
+  FAIL  wrap_min_raggedness  s0    943tok   23.8s  39.7tok/s   <TIMEOUT (60s)>
+  FAIL  sql_select           s0   2242tok   33.5s  66.9tok/s   <ValueError: Unexpected character at position 26: >>
+  FAIL  sql_select           s1   2872tok   43.8s  65.6tok/s   <AssertionError>
+  FAIL  running_median       s1    780tok   53.4s  14.6tok/s   <ValueError: 1 not found in stream>
+  FAIL  running_median       s0   6000tok  111.4s  53.9tok/s   <IndentationError: expected an indented block after function definition>
+
+================================================================
+solve rate             80.4 %  (95% CI 68.2–88.7, n=56)
+tokens / task          149 in / 602 out
+time / task            14.6 s
+by difficulty          easy=100.0%  medium=87.5%  hard=71.9%
+wall                   287 s
+mean output tokens     602
+truncated / errored    1 / 0
+================================================================
+
+written to results/2026-12-12-exl3-vs-udq4kxl/incumbent-think-off.json

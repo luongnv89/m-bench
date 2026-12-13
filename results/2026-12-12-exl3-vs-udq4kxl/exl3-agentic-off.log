@@ -1,0 +1,28 @@
+suite=agentic-hard (3 tasks)  exl3-agentic-off
+endpoint=http://127.0.0.1:5000/v1  samples=2  concurrency=4
+
+  PASS  hidden_spec_compliance   s1   5 turns   7 calls (0 failed) finished        601tok   17.5s
+  PASS  perf_budget              s0  11 turns  12 calls (0 failed) finished       1482tok   47.4s
+  PASS  hidden_spec_compliance   s0  16 turns  18 calls (0 failed) finished       2878tok   69.9s
+  PASS  generalise_migration     s0  11 turns  13 calls (0 failed) finished       2505tok   59.4s
+  PASS  perf_budget              s1  25 turns  26 calls (1 failed) max_turns      6477tok  131.9s
+  PASS  generalise_migration     s1  23 turns  29 calls (0 failed) finished       4802tok   84.5s
+
+================================================================
+solve rate             100.0 %  (95% CI 61.0–100.0, n=6)
+efficiency             34.5 %  (par / calls, solved tasks only; reported separately)
+tokens / task          53,275 in / 3,124 out
+time / task            68.4 s
+by difficulty          hard=100.0%
+wall                   132 s
+mean output tokens     3124
+truncated / errored    0 / 0
+agent score            34.5   (composite solve x efficiency; does not rank)
+mean calls vs par      17.5 vs 5.0
+mean turns / calls     15.2 / 17.5
+valid tool-call rate   99.0 %
+malformed / unknown    0 / 0
+turn-limit / stalled   1 / 0
+================================================================
+
+written to results/2026-12-12-exl3-vs-udq4kxl/exl3-agentic-off.json

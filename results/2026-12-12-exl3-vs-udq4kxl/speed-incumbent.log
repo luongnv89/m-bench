@@ -1,0 +1,31 @@
+incumbent run1: 256 tok, wall 3.89s, ttft 0.00s, decode 65.6 tok/s, e2e 65.9 tok/s
+incumbent run2: 256 tok, wall 3.79s, ttft 0.00s, decode 67.2 tok/s, e2e 67.5 tok/s
+incumbent run3: 256 tok, wall 3.63s, ttft 0.00s, decode 70.2 tok/s, e2e 70.5 tok/s
+{
+ "label": "incumbent",
+ "model": "montimage-dgx-spark",
+ "base": "http://localhost:8001/v1",
+ "max_tokens": 256,
+ "best_decode_tps": 70.2,
+ "mean_decode_tps": 67.7,
+ "runs": [
+  {
+   "wall": 3.89,
+   "ttft": 0.0,
+   "tokens": 256,
+   "decode_tps": 65.6
+  },
+  {
+   "wall": 3.79,
+   "ttft": 0.0,
+   "tokens": 256,
+   "decode_tps": 67.2
+  },
+  {
+   "wall": 3.63,
+   "ttft": 0.0,
+   "tokens": 256,
+   "decode_tps": 70.2
+  }
+ ]
+}

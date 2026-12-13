@@ -1,0 +1,28 @@
+suite=agentic-hard (3 tasks)  incumbent-agentic-on
+endpoint=http://localhost:8001/v1  samples=2  concurrency=4
+
+  PASS  hidden_spec_compliance   s1  13 turns  15 calls (1 failed) finished       2653tok  360.7s
+  PASS  hidden_spec_compliance   s0  15 turns  17 calls (0 failed) finished       3321tok  378.1s
+  PASS  generalise_migration     s0   7 turns   8 calls (1 failed) finished        755tok   42.2s
+  FAIL  perf_budget              s0   4 turns   5 calls (0 failed) no_tool_call  20039tok  449.8s   <AssertionError: scaled 16.5x when the input grew 4x (0.0163s>
+  PASS  generalise_migration     s1   7 turns   8 calls (0 failed) finished        691tok   73.7s
+  PASS  perf_budget              s1  25 turns  30 calls (2 failed) max_turns     24805tok  584.6s
+
+================================================================
+solve rate             83.3 %  (95% CI 43.6–97.0, n=6)
+efficiency             43.4 %  (par / calls, solved tasks only; reported separately)
+tokens / task          43,664 in / 8,711 out
+time / task            314.8 s
+by difficulty          hard=83.3%
+wall                   585 s
+mean output tokens     8711
+truncated / errored    0 / 0
+agent score            36.1   (composite solve x efficiency; does not rank)
+mean calls vs par      13.8 vs 5.0
+mean turns / calls     11.8 / 13.8
+valid tool-call rate   95.2 %
+malformed / unknown    0 / 0
+turn-limit / stalled   1 / 1
+================================================================
+
+written to results/2026-12-12-exl3-vs-udq4kxl/incumbent-agentic-on.json

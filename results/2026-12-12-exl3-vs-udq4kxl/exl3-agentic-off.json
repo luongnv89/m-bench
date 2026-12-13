@@ -1,0 +1,1201 @@
+{
+  "summary": {
+    "solve_rate": 1.0,
+    "solve_rate_ci": [
+      0.6096657120978346,
+      1.0
+    ],
+    "efficiency": 0.34517669431462533,
+    "cost": {
+      "tokens_reported": 6,
+      "input_tokens": 53274.666666666664,
+      "output_tokens": 3124.1666666666665,
+      "seconds": 68.42455494615812,
+      "generations": 6
+    },
+    "cost_by_task": {
+      "generalise_migration": {
+        "samples": 2,
+        "tokens_reported": 2,
+        "input_tokens": 70753.0,
+        "output_tokens": 3653.5,
+        "seconds": 71.92971306398977
+      },
+      "hidden_spec_compliance": {
+        "samples": 2,
+        "tokens_reported": 2,
+        "input_tokens": 33256.0,
+        "output_tokens": 1739.5,
+        "seconds": 43.69890887748625
+      },
+      "perf_budget": {
+        "samples": 2,
+        "tokens_reported": 2,
+        "input_tokens": 55815.0,
+        "output_tokens": 3979.5,
+        "seconds": 89.64504289699835
+      }
+    },
+    "config": {
+      "base_url": "http://127.0.0.1:5000/v1",
+      "model": "Qwen4-35B-A3B-EXL3-v2-24GB",
+      "label": "exl3-agentic-off",
+      "thinking": false,
+      "max_tokens": 6000,
+      "samples": 2,
+      "concurrency": 4,
+      "test_timeout": 60,
+      "temperature": null,
+      "serving_config": "",
+      "harness": "",
+      "extra": {}
+    },
+    "tasks": 3,
+    "generations": 6,
+    "pass_all_samples": 1.0,
+    "pass_any_sample": 1.0,
+    "wall_seconds": 132.1273753119749,
+    "mean_completion_tokens": 3124.1666666666665,
+    "median_completion_tokens": 2878,
+    "mean_tok_s": 42.48301333149526,
+    "aggregate_tok_s": 141.87067559421286,
+    "mean_ttft": null,
+    "by_task": {
+      "generalise_migration": 1.0,
+      "hidden_spec_compliance": 1.0,
+      "perf_budget": 1.0
+    },
+    "by_difficulty": {
+      "easy": null,
+      "medium": null,
+      "hard": 1.0
+    },
+    "kind": "agentic",
+    "pass_at_1": 1.0,
+    "agent_score": 0.34517669431462533,
+    "mean_efficiency": 0.34517669431462533,
+    "mean_par_calls": 5.0,
+    "truncated": 0,
+    "errored": 0,
+    "zero_turn_errors": 0,
+    "mean_turns": 15.166666666666666,
+    "mean_tool_calls": 17.5,
+    "total_tool_calls": 105,
+    "valid_call_rate": 0.9904761904761905,
+    "malformed_args": 0,
+    "unknown_tools": 0,
+    "hit_turn_limit": 1,
+    "stalled_no_tool_call": 0,
+    "sandbox": {
+      "mechanism": "landlock",
+      "hidden_tests_protected": false,
+      "scope": "local filesystem",
+      "unprotected_session_stores": [
+        "devin",
+        "opencode",
+        "pi"
+      ]
+    },
+    "schema_version": 2,
+    "suite_hash": "bbe85efc62c7be7f3c96f51af9df858d04c771f4ff6c3cffc882ca635a1e90ce",
+    "sut": {
+      "schema_version": 1,
+      "start": {
+        "captured_at": "2026-12-12T21:59:15.133Z",
+        "host": {
+          "architecture": "aarch64",
+          "cpu": {
+            "architecture": "aarch64",
+            "vendor": "ARM",
+            "logical_cpus": 20,
+            "threads_per_core": 1,
+            "physical_cores": 20,
+            "core_types": [
+              {
+                "model": "Cortex-X925",
+                "physical_cores": 10,
+                "frequency_mhz": {
+                  "min": 1378,
+                  "max": 3900
+                }
+              },
+              {
+                "model": "Cortex-A725",
+                "physical_cores": 10,
+                "frequency_mhz": {
+                  "min": 338,
+                  "max": 2808
+                }
+              }
+            ],
+            "frequency_mhz": {
+              "min": 338,
+              "max": 3900
+            },
+            "governor": [
+              "performance"
+            ],
+            "caches": {
+              "l1d": {
+                "description": "1.3 MiB (20 instances)",
+                "bytes": 1363148
+              },
+              "l1i": {
+                "description": "1.3 MiB (20 instances)",
+                "bytes": 1363148
+              },
+              "l2": {
+                "description": "25 MiB (20 instances)",
+                "bytes": 26214400
+              },
+              "l3": {
+                "description": "24 MiB (2 instances)",
+                "bytes": 25165824
+              }
+            },
+            "numa_nodes": 1
+          },
+          "memory": {
+            "ram_bytes": 128520015872,
+            "swap_bytes": 17179865088,
+            "hugepages": {
+              "count": 0,
+              "page_size_bytes": 2097152,
+              "bytes": 0
+            }
+          },
+          "gpus": [
+            {
+              "index": 0,
+              "model": "NVIDIA GB10",
+              "vram_bytes": null,
+              "driver_version": "580.173.02",
+              "cuda_version": "13.0",
+              "clocks_mhz": {
+                "sm_max": 3003,
+                "memory_max": null,
+                "_unavailable": {
+                  "memory_max": "maximum memory clock is not exposed by nvidia-smi on this GPU or driver"
+                }
+              },
+              "power_limit_w": null,
+              "_unavailable": {
+                "vram_bytes": "not exposed by nvidia-smi on this GPU or driver",
+                "power_limit_w": "not exposed by nvidia-smi on this GPU or driver"
+              }
+            }
+          ]
+        },
+        "os": {
+          "system": "Linux",
+          "distro": {
+            "name": "Ubuntu 24.04.4 LTS",
+            "id": "ubuntu",
+            "version": "24.04"
+          },
+          "kernel": "6.17.0-1032-nvidia",
+          "kernel_version": "#32-Ubuntu SMP PREEMPT_DYNAMIC Wed Aug 19 17:40:46 UTC 2026",
+          "kernel_cmdline": "BOOT_IMAGE=/boot/vmlinuz-6.17.0-1032-nvidia root=UUID=d27bfd26-ff30-400e-9eca-9cdf73de9406 ro console=tty0 plymouth.ignore-serial-consoles plymouth.use-simpledrm console=tty0 console=ttyS0,921600 crashkernel=1G-:0M quiet splash pci=pcie_bus_safe vt.handoff=7",
+          "container_runtime": null,
+          "python": {
+            "version": "3.13.11",
+            "implementation": "CPython",
+            "executable": "/home/montimage/miniconda3/bin/python3"
+          }
+        },
+        "serving_engine": {
+          "name": null,
+          "version": null,
+          "image_digest_or_commit": null,
+          "binary_sha256": null,
+          "endpoint": "http://127.0.0.1:5000/v1",
+          "endpoint_metadata": {
+            "url": "http://127.0.0.1:5000/props",
+            "version": null,
+            "commit": null,
+            "model_path": "/home/montimage/models/Qwen4-35B-A3B-EXL3-v2-24GB"
+          },
+          "model_id": "Qwen4-35B-A3B-EXL3-v2-24GB",
+          "served_model_id": null,
+          "serving_config": null,
+          "quantization": null,
+          "launch": {
+            "pid": null,
+            "argv": null,
+            "flags": null,
+            "environment": null,
+            "environment_source": "inaccessible",
+            "launcher": {
+              "path": "/home/montimage/workspace/m-bench/start-qwen.sh",
+              "sha256": "fe1562d0fdf0730444bc90051265dfbd6aabee7dbf6802d2124f92747f201866",
+              "model_id": "unsloth/Qwen3.6-35B-A3B-NVFP4",
+              "systemd_unit": "vllm-qwen",
+              "image": "ghcr.io/miaai-lab/mia-vllm-gb10-linear-b12x@sha256:19627342e1da2607f4db50745dca30e57d7dd0ebff06062f03fd69b43a252931",
+              "image_digest": "sha256:19627342e1da2607f4db50745dca30e57d7dd0ebff06062f03fd69b43a252931",
+              "active": false
+            },
+            "_unavailable": {
+              "environment": "the serving process environment is not readable; benchmark-process environment is not a substitute",
+              "argv": "several serving engines are visible (llama.cpp, ollama) and none matches the endpoint port",
+              "flags": "several serving engines are visible (llama.cpp, ollama) and none matches the endpoint port"
+            }
+          },
+          "weights": {
+            "path": null,
+            "sha256": null,
+            "manifest_sha256": null,
+            "files": [],
+            "hf_revision": null,
+            "_unavailable": {
+              "path": "no local weights file or directory was visible in the serving command line",
+              "sha256": "weights are remote, hidden by the service, or not visible to this user",
+              "manifest_sha256": "no readable local weight files were available to hash",
+              "hf_revision": "no --revision flag or HF_REVISION environment variable was recorded"
+            }
+          },
+          "_unavailable": {
+            "name": "several serving engines are visible (llama.cpp, ollama) and none matches the endpoint port",
+            "launch": "several serving engines are visible (llama.cpp, ollama) and none matches the endpoint port",
+            "version": "no serving-engine process was identified",
+            "image_digest_or_commit": "no container image digest or engine commit is exposed",
+            "binary_sha256": "no serving-engine executable was identified",
+            "quantization": "not inferable from the model id, serving config or launch flags",
+            "served_model_id": "no separate served-model id was configured; the endpoint model id is the only recorded id",
+            "serving_config": "the benchmark was not attributed to a named m-bench serving config"
+          }
+        },
+        "background": {
+          "captured_at": "2026-12-12T21:59:15.265Z",
+          "load_average": [
+            2.0322265625,
+            2.46875,
+            2.77490234375
+          ],
+          "memory": {
+            "ram_bytes": 128520015872,
+            "swap_bytes": 17179865088
+          },
+          "gpus": [
+            {
+              "index": 0,
+              "utilization_percent": 89,
+              "memory_utilization_percent": 0,
+              "temperature_c": 65,
+              "clocks_mhz": {
+                "sm": 2522,
+                "memory": null,
+                "_unavailable": {
+                  "memory": "current memory clock is not exposed by this GPU or driver"
+                }
+              },
+              "power_draw_w": 25.52,
+              "throttle_reasons": "0x0000000000000000"
+            }
+          ],
+          "gpu_processes": [
+            {
+              "pid": "2038",
+              "process_name": "/home/montimage/.local/libexec/qwen4-llamacpp/llama-server",
+              "used_memory": 33246150656
+            },
+            {
+              "pid": "3430046",
+              "process_name": "/home/montimage/acemusic-test/src/.venv/bin/python",
+              "used_memory": 7151288320
+            },
+            {
+              "pid": "3431379",
+              "process_name": "VLLM::EngineCore",
+              "used_memory": 9975103488
+            },
+            {
+              "pid": "982326",
+              "process_name": "/home/montimage/llm-serving/exl3-venv/bin/python",
+              "used_memory": 21907898368
+            }
+          ]
+        }
+      },
+      "end": {
+        "captured_at": "2026-12-12T22:01:27.710Z",
+        "host": {
+          "architecture": "aarch64",
+          "cpu": {
+            "architecture": "aarch64",
+            "vendor": "ARM",
+            "logical_cpus": 20,
+            "threads_per_core": 1,
+            "physical_cores": 20,
+            "core_types": [
+              {
+                "model": "Cortex-X925",
+                "physical_cores": 10,
+                "frequency_mhz": {
+                  "min": 1378,
+                  "max": 3900
+                }
+              },
+              {
+                "model": "Cortex-A725",
+                "physical_cores": 10,
+                "frequency_mhz": {
+                  "min": 338,
+                  "max": 2808
+                }
+              }
+            ],
+            "frequency_mhz": {
+              "min": 338,
+              "max": 3900
+            },
+            "governor": [
+              "performance"
+            ],
+            "caches": {
+              "l1d": {
+                "description": "1.3 MiB (20 instances)",
+                "bytes": 1363148
+              },
+              "l1i": {
+                "description": "1.3 MiB (20 instances)",
+                "bytes": 1363148
+              },
+              "l2": {
+                "description": "25 MiB (20 instances)",
+                "bytes": 26214400
+              },
+              "l3": {
+                "description": "24 MiB (2 instances)",
+                "bytes": 25165824
+              }
+            },
+            "numa_nodes": 1
+          },
+          "memory": {
+            "ram_bytes": 128520015872,
+            "swap_bytes": 17179865088,
+            "hugepages": {
+              "count": 0,
+              "page_size_bytes": 2097152,
+              "bytes": 0
+            }
+          },
+          "gpus": [
+            {
+              "index": 0,
+              "model": "NVIDIA GB10",
+              "vram_bytes": null,
+              "driver_version": "580.173.02",
+              "cuda_version": "13.0",
+              "clocks_mhz": {
+                "sm_max": 3003,
+                "memory_max": null,
+                "_unavailable": {
+                  "memory_max": "maximum memory clock is not exposed by nvidia-smi on this GPU or driver"
+                }
+              },
+              "power_limit_w": null,
+              "_unavailable": {
+                "vram_bytes": "not exposed by nvidia-smi on this GPU or driver",
+                "power_limit_w": "not exposed by nvidia-smi on this GPU or driver"
+              }
+            }
+          ]
+        },
+        "os": {
+          "system": "Linux",
+          "distro": {
+            "name": "Ubuntu 24.04.4 LTS",
+            "id": "ubuntu",
+            "version": "24.04"
+          },
+          "kernel": "6.17.0-1032-nvidia",
+          "kernel_version": "#32-Ubuntu SMP PREEMPT_DYNAMIC Wed Aug 19 17:40:46 UTC 2026",
+          "kernel_cmdline": "BOOT_IMAGE=/boot/vmlinuz-6.17.0-1032-nvidia root=UUID=d27bfd26-ff30-400e-9eca-9cdf73de9406 ro console=tty0 plymouth.ignore-serial-consoles plymouth.use-simpledrm console=tty0 console=ttyS0,921600 crashkernel=1G-:0M quiet splash pci=pcie_bus_safe vt.handoff=7",
+          "container_runtime": null,
+          "python": {
+            "version": "3.13.11",
+            "implementation": "CPython",
+            "executable": "/home/montimage/miniconda3/bin/python3"
+          }
+        },
+        "serving_engine": {
+          "name": null,
+          "version": null,
+          "image_digest_or_commit": null,
+          "binary_sha256": null,
+          "endpoint": "http://127.0.0.1:5000/v1",
+          "endpoint_metadata": {
+            "url": "http://127.0.0.1:5000/props",
+            "version": null,
+            "commit": null,
+            "model_path": "/home/montimage/models/Qwen4-35B-A3B-EXL3-v2-24GB"
+          },
+          "model_id": "Qwen4-35B-A3B-EXL3-v2-24GB",
+          "served_model_id": null,
+          "serving_config": null,
+          "quantization": null,
+          "launch": {
+            "pid": null,
+            "argv": null,
+            "flags": null,
+            "environment": null,
+            "environment_source": "inaccessible",
+            "launcher": {
+              "path": "/home/montimage/workspace/m-bench/start-qwen.sh",
+              "sha256": "fe1562d0fdf0730444bc90051265dfbd6aabee7dbf6802d2124f92747f201866",
+              "model_id": "unsloth/Qwen3.6-35B-A3B-NVFP4",
+              "systemd_unit": "vllm-qwen",
+              "image": "ghcr.io/miaai-lab/mia-vllm-gb10-linear-b12x@sha256:19627342e1da2607f4db50745dca30e57d7dd0ebff06062f03fd69b43a252931",
+              "image_digest": "sha256:19627342e1da2607f4db50745dca30e57d7dd0ebff06062f03fd69b43a252931",
+              "active": false
+            },
+            "_unavailable": {
+              "environment": "the serving process environment is not readable; benchmark-process environment is not a substitute",
+              "argv": "several serving engines are visible (llama.cpp, ollama) and none matches the endpoint port",
+              "flags": "several serving engines are visible (llama.cpp, ollama) and none matches the endpoint port"
+            }
+          },
+          "weights": {
+            "path": null,
+            "sha256": null,
+            "manifest_sha256": null,
+            "files": [],
+            "hf_revision": null,
+            "_unavailable": {
+              "path": "no local weights file or directory was visible in the serving command line",
+              "sha256": "weights are remote, hidden by the service, or not visible to this user",
+              "manifest_sha256": "no readable local weight files were available to hash",
+              "hf_revision": "no --revision flag or HF_REVISION environment variable was recorded"
+            }
+          },
+          "_unavailable": {
+            "name": "several serving engines are visible (llama.cpp, ollama) and none matches the endpoint port",
+            "launch": "several serving engines are visible (llama.cpp, ollama) and none matches the endpoint port",
+            "version": "no serving-engine process was identified",
+            "image_digest_or_commit": "no container image digest or engine commit is exposed",
+            "binary_sha256": "no serving-engine executable was identified",
+            "quantization": "not inferable from the model id, serving config or launch flags",
+            "served_model_id": "no separate served-model id was configured; the endpoint model id is the only recorded id",
+            "serving_config": "the benchmark was not attributed to a named m-bench serving config"
+          }
+        },
+        "background": {
+          "captured_at": "2026-12-12T22:01:27.984Z",
+          "load_average": [
+            1.9580078125,
+            2.29248046875,
+            2.66552734375
+          ],
+          "memory": {
+            "ram_bytes": 128520015872,
+            "swap_bytes": 17179865088
+          },
+          "gpus": [
+            {
+              "index": 0,
+              "utilization_percent": 87,
+              "memory_utilization_percent": 0,
+              "temperature_c": 70,
+              "clocks_mhz": {
+                "sm": 2528,
+                "memory": null,
+                "_unavailable": {
+                  "memory": "current memory clock is not exposed by this GPU or driver"
+                }
+              },
+              "power_draw_w": 33.77,
+              "throttle_reasons": "0x0000000000000000"
+            }
+          ],
+          "gpu_processes": [
+            {
+              "pid": "2038",
+              "process_name": "/home/montimage/.local/libexec/qwen4-llamacpp/llama-server",
+              "used_memory": 33246150656
+            },
+            {
+              "pid": "3430046",
+              "process_name": "/home/montimage/acemusic-test/src/.venv/bin/python",
+              "used_memory": 7151288320
+            },
+            {
+              "pid": "3431379",
+              "process_name": "VLLM::EngineCore",
+              "used_memory": 9975103488
+            },
+            {
+              "pid": "982326",
+              "process_name": "/home/montimage/llm-serving/exl3-venv/bin/python",
+              "used_memory": 22184722432
+            }
+          ]
+        }
+      },
+      "background_samples": [
+        {
+          "captured_at": "2026-12-12T21:59:30.339Z",
+          "load_average": [
+            1.876953125,
+            2.41259765625,
+            2.7509765625
+          ],
+          "memory": {
+            "ram_bytes": 128520015872,
+            "swap_bytes": 17179865088
+          },
+          "gpus": [
+            {
+              "index": 0,
+              "utilization_percent": 51,
+              "memory_utilization_percent": 0,
+              "temperature_c": 73,
+              "clocks_mhz": {
+                "sm": 2522,
+                "memory": null,
+                "_unavailable": {
+                  "memory": "current memory clock is not exposed by this GPU or driver"
+                }
+              },
+              "power_draw_w": 48.05,
+              "throttle_reasons": "0x0000000000000000"
+            }
+          ],
+          "gpu_processes": [
+            {
+              "pid": "2038",
+              "process_name": "/home/montimage/.local/libexec/qwen4-llamacpp/llama-server",
+              "used_memory": 33246150656
+            },
+            {
+              "pid": "3430046",
+              "process_name": "/home/montimage/acemusic-test/src/.venv/bin/python",
+              "used_memory": 7151288320
+            },
+            {
+              "pid": "3431379",
+              "process_name": "VLLM::EngineCore",
+              "used_memory": 9975103488
+            },
+            {
+              "pid": "982326",
+              "process_name": "/home/montimage/llm-serving/exl3-venv/bin/python",
+              "used_memory": 22037921792
+            }
+          ]
+        },
+        {
+          "captured_at": "2026-12-12T21:59:45.444Z",
+          "load_average": [
+            1.89794921875,
+            2.3916015625,
+            2.73828125
+          ],
+          "memory": {
+            "ram_bytes": 128520015872,
+            "swap_bytes": 17179865088
+          },
+          "gpus": [
+            {
+              "index": 0,
+              "utilization_percent": 90,
+              "memory_utilization_percent": 0,
+              "temperature_c": 71,
+              "clocks_mhz": {
+                "sm": 2528,
+                "memory": null,
+                "_unavailable": {
+                  "memory": "current memory clock is not exposed by this GPU or driver"
+                }
+              },
+              "power_draw_w": 49.54,
+              "throttle_reasons": "0x0000000000000000"
+            }
+          ],
+          "gpu_processes": [
+            {
+              "pid": "2038",
+              "process_name": "/home/montimage/.local/libexec/qwen4-llamacpp/llama-server",
+              "used_memory": 33246150656
+            },
+            {
+              "pid": "3430046",
+              "process_name": "/home/montimage/acemusic-test/src/.venv/bin/python",
+              "used_memory": 7151288320
+            },
+            {
+              "pid": "3431379",
+              "process_name": "VLLM::EngineCore",
+              "used_memory": 9975103488
+            },
+            {
+              "pid": "982326",
+              "process_name": "/home/montimage/llm-serving/exl3-venv/bin/python",
+              "used_memory": 22050504704
+            }
+          ]
+        },
+        {
+          "captured_at": "2026-12-12T22:00:00.558Z",
+          "load_average": [
+            2.1787109375,
+            2.43603515625,
+            2.7470703125
+          ],
+          "memory": {
+            "ram_bytes": 128520015872,
+            "swap_bytes": 17179865088
+          },
+          "gpus": [
+            {
+              "index": 0,
+              "utilization_percent": 92,
+              "memory_utilization_percent": 0,
+              "temperature_c": 71,
+              "clocks_mhz": {
+                "sm": 2522,
+                "memory": null,
+                "_unavailable": {
+                  "memory": "current memory clock is not exposed by this GPU or driver"
+                }
+              },
+              "power_draw_w": 49.9,
+              "throttle_reasons": "0x0000000000000000"
+            }
+          ],
+          "gpu_processes": [
+            {
+              "pid": "2038",
+              "process_name": "/home/montimage/.local/libexec/qwen4-llamacpp/llama-server",
+              "used_memory": 33246150656
+            },
+            {
+              "pid": "3430046",
+              "process_name": "/home/montimage/acemusic-test/src/.venv/bin/python",
+              "used_memory": 7151288320
+            },
+            {
+              "pid": "3431379",
+              "process_name": "VLLM::EngineCore",
+              "used_memory": 9975103488
+            },
+            {
+              "pid": "982326",
+              "process_name": "/home/montimage/llm-serving/exl3-venv/bin/python",
+              "used_memory": 22056796160
+            }
+          ]
+        },
+        {
+          "captured_at": "2026-12-12T22:00:15.655Z",
+          "load_average": [
+            1.99755859375,
+            2.38134765625,
+            2.72314453125
+          ],
+          "memory": {
+            "ram_bytes": 128520015872,
+            "swap_bytes": 17179865088
+          },
+          "gpus": [
+            {
+              "index": 0,
+              "utilization_percent": 94,
+              "memory_utilization_percent": 0,
+              "temperature_c": 73,
+              "clocks_mhz": {
+                "sm": 2489,
+                "memory": null,
+                "_unavailable": {
+                  "memory": "current memory clock is not exposed by this GPU or driver"
+                }
+              },
+              "power_draw_w": 48.94,
+              "throttle_reasons": "0x0000000000000000"
+            }
+          ],
+          "gpu_processes": [
+            {
+              "pid": "2038",
+              "process_name": "/home/montimage/.local/libexec/qwen4-llamacpp/llama-server",
+              "used_memory": 33246150656
+            },
+            {
+              "pid": "3430046",
+              "process_name": "/home/montimage/acemusic-test/src/.venv/bin/python",
+              "used_memory": 7151288320
+            },
+            {
+              "pid": "3431379",
+              "process_name": "VLLM::EngineCore",
+              "used_memory": 9975103488
+            },
+            {
+              "pid": "982326",
+              "process_name": "/home/montimage/llm-serving/exl3-venv/bin/python",
+              "used_memory": 22180528128
+            }
+          ]
+        },
+        {
+          "captured_at": "2026-12-12T22:00:30.772Z",
+          "load_average": [
+            2.12744140625,
+            2.39501953125,
+            2.72216796875
+          ],
+          "memory": {
+            "ram_bytes": 128520015872,
+            "swap_bytes": 17179865088
+          },
+          "gpus": [
+            {
+              "index": 0,
+              "utilization_percent": 77,
+              "memory_utilization_percent": 0,
+              "temperature_c": 71,
+              "clocks_mhz": {
+                "sm": 2509,
+                "memory": null,
+                "_unavailable": {
+                  "memory": "current memory clock is not exposed by this GPU or driver"
+                }
+              },
+              "power_draw_w": 48.42,
+              "throttle_reasons": "0x0000000000000000"
+            }
+          ],
+          "gpu_processes": [
+            {
+              "pid": "2038",
+              "process_name": "/home/montimage/.local/libexec/qwen4-llamacpp/llama-server",
+              "used_memory": 33246150656
+            },
+            {
+              "pid": "3430046",
+              "process_name": "/home/montimage/acemusic-test/src/.venv/bin/python",
+              "used_memory": 7151288320
+            },
+            {
+              "pid": "3431379",
+              "process_name": "VLLM::EngineCore",
+              "used_memory": 9975103488
+            },
+            {
+              "pid": "982326",
+              "process_name": "/home/montimage/llm-serving/exl3-venv/bin/python",
+              "used_memory": 22184722432
+            }
+          ]
+        },
+        {
+          "captured_at": "2026-12-12T22:00:45.889Z",
+          "load_average": [
+            1.876953125,
+            2.326171875,
+            2.6943359375
+          ],
+          "memory": {
+            "ram_bytes": 128520015872,
+            "swap_bytes": 17179865088
+          },
+          "gpus": [
+            {
+              "index": 0,
+              "utilization_percent": 85,
+              "memory_utilization_percent": 0,
+              "temperature_c": 73,
+              "clocks_mhz": {
+                "sm": 2463,
+                "memory": null,
+                "_unavailable": {
+                  "memory": "current memory clock is not exposed by this GPU or driver"
+                }
+              },
+              "power_draw_w": 46.09,
+              "throttle_reasons": "0x0000000000000000"
+            }
+          ],
+          "gpu_processes": [
+            {
+              "pid": "2038",
+              "process_name": "/home/montimage/.local/libexec/qwen4-llamacpp/llama-server",
+              "used_memory": 33246150656
+            },
+            {
+              "pid": "3430046",
+              "process_name": "/home/montimage/acemusic-test/src/.venv/bin/python",
+              "used_memory": 7151288320
+            },
+            {
+              "pid": "3431379",
+              "process_name": "VLLM::EngineCore",
+              "used_memory": 9975103488
+            },
+            {
+              "pid": "982326",
+              "process_name": "/home/montimage/llm-serving/exl3-venv/bin/python",
+              "used_memory": 22184722432
+            }
+          ]
+        },
+        {
+          "captured_at": "2026-12-12T22:01:01.002Z",
+          "load_average": [
+            2.1630859375,
+            2.3603515625,
+            2.69921875
+          ],
+          "memory": {
+            "ram_bytes": 128520015872,
+            "swap_bytes": 17179865088
+          },
+          "gpus": [
+            {
+              "index": 0,
+              "utilization_percent": 91,
+              "memory_utilization_percent": 0,
+              "temperature_c": 71,
+              "clocks_mhz": {
+                "sm": 2528,
+                "memory": null,
+                "_unavailable": {
+                  "memory": "current memory clock is not exposed by this GPU or driver"
+                }
+              },
+              "power_draw_w": 48.58,
+              "throttle_reasons": "0x0000000000000000"
+            }
+          ],
+          "gpu_processes": [
+            {
+              "pid": "2038",
+              "process_name": "/home/montimage/.local/libexec/qwen4-llamacpp/llama-server",
+              "used_memory": 33246150656
+            },
+            {
+              "pid": "3430046",
+              "process_name": "/home/montimage/acemusic-test/src/.venv/bin/python",
+              "used_memory": 7151288320
+            },
+            {
+              "pid": "3431379",
+              "process_name": "VLLM::EngineCore",
+              "used_memory": 9975103488
+            },
+            {
+              "pid": "982326",
+              "process_name": "/home/montimage/llm-serving/exl3-venv/bin/python",
+              "used_memory": 22184722432
+            }
+          ]
+        },
+        {
+          "captured_at": "2026-12-12T22:01:16.115Z",
+          "load_average": [
+            2.041015625,
+            2.32568359375,
+            2.6826171875
+          ],
+          "memory": {
+            "ram_bytes": 128520015872,
+            "swap_bytes": 17179865088
+          },
+          "gpus": [
+            {
+              "index": 0,
+              "utilization_percent": 92,
+              "memory_utilization_percent": 0,
+              "temperature_c": 71,
+              "clocks_mhz": {
+                "sm": 2528,
+                "memory": null,
+                "_unavailable": {
+                  "memory": "current memory clock is not exposed by this GPU or driver"
+                }
+              },
+              "power_draw_w": 48.56,
+              "throttle_reasons": "0x0000000000000000"
+            }
+          ],
+          "gpu_processes": [
+            {
+              "pid": "2038",
+              "process_name": "/home/montimage/.local/libexec/qwen4-llamacpp/llama-server",
+              "used_memory": 33246150656
+            },
+            {
+              "pid": "3430046",
+              "process_name": "/home/montimage/acemusic-test/src/.venv/bin/python",
+              "used_memory": 7151288320
+            },
+            {
+              "pid": "3431379",
+              "process_name": "VLLM::EngineCore",
+              "used_memory": 9975103488
+            },
+            {
+              "pid": "982326",
+              "process_name": "/home/montimage/llm-serving/exl3-venv/bin/python",
+              "used_memory": 22184722432
+            }
+          ]
+        }
+      ],
+      "harness": {
+        "name": "built-in loop",
+        "m_bench_version": "0.1.0",
+        "m_bench_commit": "c1849ea6e0fa7da6f831a5e8335f00a875c5170b",
+        "m_bench_dirty": true,
+        "suite_hash": "bbe85efc62c7be7f3c96f51af9df858d04c771f4ff6c3cffc882ca635a1e90ce",
+        "details": {}
+      }
+    },
+    "sut_hash": "4ae65ec9926cde02546136f1b618246d367f7eee4169895169b8104d10dc1d9a"
+  },
+  "results": [
+    {
+      "par_calls": 4,
+      "efficiency": 0.2222222222222222,
+      "task": "hidden_spec_compliance",
+      "difficulty": "hard",
+      "sample": 0,
+      "passed": true,
+      "error": "",
+      "turns": 16,
+      "tool_calls": 18,
+      "failed_calls": 0,
+      "malformed_args": 0,
+      "unknown_tools": 0,
+      "valid_call_rate": 1.0,
+      "stop_reason": "finished",
+      "completion_tokens": 2878,
+      "input_tokens": 59985,
+      "elapsed": 69.88254525797674,
+      "tok_s": 41.183388346483994,
+      "ttft": null,
+      "trace": [
+        "read_file",
+        "read_file",
+        "read_file",
+        "write_file",
+        "run_python",
+        "run_python",
+        "write_file",
+        "run_python",
+        "edit_file",
+        "run_python",
+        "read_file",
+        "edit_file",
+        "run_python",
+        "read_file",
+        "write_file",
+        "run_python",
+        "run_python",
+        "finish"
+      ]
+    },
+    {
+      "par_calls": 4,
+      "efficiency": 0.5714285714285714,
+      "task": "hidden_spec_compliance",
+      "difficulty": "hard",
+      "sample": 1,
+      "passed": true,
+      "error": "",
+      "turns": 5,
+      "tool_calls": 7,
+      "failed_calls": 0,
+      "malformed_args": 0,
+      "unknown_tools": 0,
+      "valid_call_rate": 1.0,
+      "stop_reason": "finished",
+      "completion_tokens": 601,
+      "input_tokens": 6527,
+      "elapsed": 17.51527249699575,
+      "tok_s": 34.31291178045244,
+      "ttft": null,
+      "trace": [
+        "read_file",
+        "read_file",
+        "read_file",
+        "list_files",
+        "write_file",
+        "run_python",
+        "finish"
+      ]
+    },
+    {
+      "par_calls": 5,
+      "efficiency": 0.4166666666666667,
+      "task": "perf_budget",
+      "difficulty": "hard",
+      "sample": 0,
+      "passed": true,
+      "error": "",
+      "turns": 11,
+      "tool_calls": 12,
+      "failed_calls": 0,
+      "malformed_args": 0,
+      "unknown_tools": 0,
+      "valid_call_rate": 1.0,
+      "stop_reason": "finished",
+      "completion_tokens": 1482,
+      "input_tokens": 19079,
+      "elapsed": 47.40622396100662,
+      "tok_s": 31.261717896346273,
+      "ttft": null,
+      "trace": [
+        "list_files",
+        "read_file",
+        "read_file",
+        "read_file",
+        "write_file",
+        "run_python",
+        "write_file",
+        "run_python",
+        "edit_file",
+        "run_python",
+        "run_python",
+        "finish"
+      ]
+    },
+    {
+      "par_calls": 5,
+      "efficiency": 0.19230769230769232,
+      "task": "perf_budget",
+      "difficulty": "hard",
+      "sample": 1,
+      "passed": true,
+      "error": "",
+      "turns": 25,
+      "tool_calls": 26,
+      "failed_calls": 1,
+      "malformed_args": 0,
+      "unknown_tools": 0,
+      "valid_call_rate": 0.9615384615384616,
+      "stop_reason": "max_turns",
+      "completion_tokens": 6477,
+      "input_tokens": 92551,
+      "elapsed": 131.88386183299008,
+      "tok_s": 49.11139171980033,
+      "ttft": null,
+      "trace": [
+        "read_file",
+        "read_file",
+        "read_file",
+        "list_files",
+        "list_files",
+        "run_python",
+        "list_files",
+        "run_python",
+        "edit_file",
+        "read_file",
+        "run_python",
+        "run_python",
+        "run_python",
+        "edit_file",
+        "edit_file",
+        "run_python",
+        "write_file",
+        "run_python",
+        "write_file",
+        "run_python",
+        "run_python",
+        "write_file",
+        "run_python",
+        "edit_file",
+        "run_python",
+        "edit_file"
+      ]
+    },
+    {
+      "par_calls": 6,
+      "efficiency": 0.46153846153846156,
+      "task": "generalise_migration",
+      "difficulty": "hard",
+      "sample": 0,
+      "passed": true,
+      "error": "",
+      "turns": 11,
+      "tool_calls": 13,
+      "failed_calls": 0,
+      "malformed_args": 0,
+      "unknown_tools": 0,
+      "valid_call_rate": 1.0,
+      "stop_reason": "finished",
+      "completion_tokens": 2505,
+      "input_tokens": 25316,
+      "elapsed": 59.36660973998369,
+      "tok_s": 42.19543630622503,
+      "ttft": null,
+      "trace": [
+        "list_files",
+        "read_file",
+        "read_file",
+        "read_file",
+        "run_python",
+        "run_python",
+        "write_file",
+        "run_python",
+        "write_file",
+        "run_python",
+        "edit_file",
+        "run_python",
+        "finish"
+      ]
+    },
+    {
+      "par_calls": 6,
+      "efficiency": 0.20689655172413793,
+      "task": "generalise_migration",
+      "difficulty": "hard",
+      "sample": 1,
+      "passed": true,
+      "error": "",
+      "turns": 23,
+      "tool_calls": 29,
+      "failed_calls": 0,
+      "malformed_args": 0,
+      "unknown_tools": 0,
+      "valid_call_rate": 1.0,
+      "stop_reason": "finished",
+      "completion_tokens": 4802,
+      "input_tokens": 116190,
+      "elapsed": 84.49281638799584,
+      "tok_s": 56.83323393966348,
+      "ttft": null,
+      "trace": [
+        "list_files",
+        "read_file",
+        "read_file",
+        "read_file",
+        "run_python",
+        "list_files",
+        "run_python",
+        "search",
+        "write_file",
+        "run_python",
+        "run_python",
+        "write_file",
+        "write_file",
+        "run_python",
+        "edit_file",
+        "run_python",
+        "run_python",
+        "read_file",
+        "edit_file",
+        "edit_file",
+        "edit_file",
+        "run_python",
+        "write_file",
+        "run_python",
+        "run_python",
+        "list_files",
+        "run_python",
+        "read_file",
+        "finish"
+      ]
+    }
+  ]
+}

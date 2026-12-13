@@ -1,0 +1,71 @@
+suite=all (28 tasks)  exl3-think-on
+endpoint=http://127.0.0.1:5000/v1  samples=2  concurrency=4
+
+  PASS  two_sum              s1    136tok    2.9s  47.5tok/s
+  PASS  two_sum              s0    142tok    2.9s  48.9tok/s
+  PASS  roman                s1    267tok    4.8s  55.4tok/s
+  PASS  roman                s0    285tok    5.3s  53.7tok/s
+  PASS  balanced             s1    162tok    3.5s  45.7tok/s
+  PASS  balanced             s0    180tok    3.6s  50.2tok/s
+  PASS  word_freq            s0    281tok    5.9s  47.3tok/s
+  PASS  lru_cache            s1    264tok    5.6s  47.5tok/s
+  PASS  word_freq            s1    372tok    7.7s  48.0tok/s
+  PASS  edit_distance        s0    304tok    6.0s  50.4tok/s
+  PASS  merge_intervals      s1    417tok    7.9s  53.1tok/s
+  PASS  merge_intervals      s0    549tok   11.7s  46.9tok/s
+  PASS  edit_distance        s1    298tok    6.0s  49.4tok/s
+  PASS  lru_cache            s0   1230tok   20.7s  59.4tok/s
+  PASS  version_cmp          s0    339tok    6.6s  51.7tok/s
+  PASS  retry_decorator      s0    534tok    9.3s  57.6tok/s
+  PASS  version_cmp          s1    764tok   14.6s  52.5tok/s
+  PASS  retry_decorator      s1    674tok   12.5s  54.0tok/s
+  PASS  flatten_json         s0   2466tok   53.0s  46.5tok/s
+  PASS  sql_parse            s1   1191tok   24.9s  47.8tok/s
+  PASS  topo_sort            s0    744tok   14.0s  53.2tok/s
+  PASS  topo_sort            s1    421tok    8.8s  47.7tok/s
+  PASS  word_ladder          s1    666tok   12.4s  53.8tok/s
+  FAIL  sql_parse            s0   2982tok   65.5s  45.5tok/s   <ValueError: Not a valid SELECT statement: 'SELECT a, b FROM users'>
+  PASS  word_ladder          s0   1255tok   26.7s  47.0tok/s
+  PASS  diff_lines           s0   1697tok   31.2s  54.4tok/s
+  PASS  flatten_json         s1   5544tok  131.9s  42.0tok/s
+  PASS  rate_limiter         s0    708tok   14.6s  48.7tok/s
+  PASS  expr_eval            s1   4183tok   83.2s  50.3tok/s
+  PASS  rate_limiter         s1   1093tok   22.4s  48.9tok/s
+  FAIL  expr_eval            s0   4765tok   97.3s  49.0tok/s   <TypeError: 'str' object is not callable>
+  PASS  regex_match          s1    615tok   12.4s  49.5tok/s
+  PASS  regex_match          s0    821tok   18.2s  45.0tok/s
+  PASS  weighted_intervals   s0    681tok   13.0s  52.5tok/s
+  PASS  weighted_intervals   s1    594tok   11.4s  52.0tok/s
+  PASS  topo_batches         s0   1121tok   22.4s  50.1tok/s
+  PASS  topo_batches         s1   1593tok   33.8s  47.1tok/s
+  PASS  json5_parse          s0   5105tok   99.0s  51.6tok/s
+  PASS  json5_parse          s1   5806tok  108.7s  53.4tok/s
+  PASS  unify                s0   2920tok   71.6s  40.8tok/s
+  PASS  wrap_min_raggedness  s0   5246tok  139.3s  37.7tok/s
+  PASS  diff_lines           s1  15993tok  362.6s  44.1tok/s
+  PASS  range_module         s0   7826tok  187.0s  41.8tok/s
+  FAIL  unify                s1   8195tok  207.9s  39.4tok/s   <AssertionError>
+  PASS  wrap_min_raggedness  s1  13965tok  357.7s  39.0tok/s
+  PASS  range_module         s1   8720tok  191.3s  45.6tok/s
+  PASS  bigint_div           s0   3766tok   72.9s  51.7tok/s
+  PASS  bigint_div           s1   2111tok   42.0s  50.3tok/s
+  FAIL  cron_next            s0   6916tok  154.0s  44.9tok/s   <AttributeError: type object 'datetime.datetime' has no attribute 'date>
+  PASS  tx_dict              s1   5777tok  116.1s  49.7tok/s
+  FAIL  sql_select           s0   8066tok  158.6s  50.9tok/s   <IndexError: list index out of range>
+  FAIL  tx_dict              s0   8150tok  179.0s  45.5tok/s   <AssertionError>
+  FAIL  cron_next            s1  15858tok  338.3s  46.9tok/s   <AssertionError>
+  PASS  running_median       s1   3042tok   50.2s  60.6tok/s
+  PASS  sql_select           s1  10414tok  176.8s  58.9tok/s
+  FAIL  running_median       s0  16000tok  238.2s  67.2tok/s   <NameError: name 'MedianStream' is not defined>
+
+================================================================
+solve rate             85.7 %  (95% CI 74.3–92.6, n=56)
+tokens / task          148 in / 3,468 out
+time / task            73.0 s
+by difficulty          easy=100.0%  medium=87.5%  hard=81.2%
+wall                   1149 s
+mean output tokens     3468
+truncated / errored    1 / 0
+================================================================
+
+written to results/2026-12-12-exl3-vs-udq4kxl/exl3-think-on.json

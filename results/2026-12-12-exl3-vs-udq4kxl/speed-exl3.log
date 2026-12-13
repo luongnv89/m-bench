@@ -1,0 +1,31 @@
+exl3 run1: 256 tok, wall 3.07s, ttft 0.00s, decode 83.1 tok/s, e2e 83.4 tok/s
+exl3 run2: 256 tok, wall 3.19s, ttft 0.00s, decode 80.0 tok/s, e2e 80.3 tok/s
+exl3 run3: 256 tok, wall 3.16s, ttft 0.00s, decode 80.7 tok/s, e2e 81.0 tok/s
+{
+ "label": "exl3",
+ "model": "Qwen4-35B-A3B-EXL3-v2-24GB",
+ "base": "http://127.0.0.1:5000/v1",
+ "max_tokens": 256,
+ "best_decode_tps": 83.1,
+ "mean_decode_tps": 81.3,
+ "runs": [
+  {
+   "wall": 3.07,
+   "ttft": 0.0,
+   "tokens": 256,
+   "decode_tps": 83.1
+  },
+  {
+   "wall": 3.19,
+   "ttft": 0.0,
+   "tokens": 256,
+   "decode_tps": 80.0
+  },
+  {
+   "wall": 3.16,
+   "ttft": 0.0,
+   "tokens": 256,
+   "decode_tps": 80.7
+  }
+ ]
+}
