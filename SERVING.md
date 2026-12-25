@@ -1,5 +1,8 @@
 # Local LLM serving (DGX Spark / GB10)
 
+This page covers the DGX host. For a local model on an Apple Silicon MacBook, see
+[docs/MAC-OFFLINE.md](docs/MAC-OFFLINE.md).
+
 Single OpenAI-compatible endpoint on **port 8001**, unchanged for clients:
 
 ```

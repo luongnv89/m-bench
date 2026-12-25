@@ -95,6 +95,18 @@ Build the report:
 `validate` must print `28/28` (and `--suite agentic-all` must print `19/19`, `--suite
 system1` `200/200`, `--suite system1-v2` `200/200`, `--suite system1-legacy` `23/23`). If it does not, the test is broken and no model score means anything.
 
+### No server yet? Offline AI on a Mac
+
+On an Apple Silicon Mac with 32 GB or more, one script sets up a local coding model and a
+local decision model with llama.cpp. They listen on `127.0.0.1` only, and nothing starts
+until you run `ai-on`:
+
+```bash
+offline/mac-setup.sh install     # add --dry-run to preview; downloads ~34 GiB
+```
+
+[Setup, measurements, Pi and memory limits &rarr;](docs/MAC-OFFLINE.md)
+
 ## Your harness is part of the setup
 
 Half of what you run is not the model. It is the coding agent around it — its system
@@ -182,7 +194,7 @@ identical weights by up to 23 points.
 | `./bench compare <model>...` | DGX box only: swap, run, restore, report |
 | `./bench sweep --setup ...` | DGX box only: rank whole setups, not just models |
 
-[Full walkthrough](docs/REPRODUCING.md) · [Agent runbook](AGENTS.md) · [Harnesses](docs/HARNESSES.md) · [Roadmap](ROADMAP.md)
+[Full walkthrough](docs/REPRODUCING.md) · [Agent runbook](AGENTS.md) · [Harnesses](docs/HARNESSES.md) · [Offline Mac](docs/MAC-OFFLINE.md) · [Roadmap](ROADMAP.md)
 
 ## Sweeping setups, not just models
 
@@ -312,10 +324,12 @@ benchkit/              the harness
   serving.py           optional: swap and restart the local vLLM service
   sweep.py             the setup matrix: grouping, approval gate, launcher restore
 configs/               benchmarked, ready-to-run serving recipes
+offline/               one-script offline AI setup for Apple Silicon Macs
 results/               one dated directory per campaign: raw JSON, logs, REPORT.md
 AGENTS.md              runbook for an AI agent driving the whole thing
 ROADMAP.md             what is planned, and what is deliberately not
 docs/REPRODUCING.md    how to reproduce or extend any of it
+docs/MAC-OFFLINE.md    the offline Mac setup: measurements, Pi, memory limits
 SERVING.md             the serving stack on the reference hardware
 start-qwen.sh          the active launcher (systemd runs this; `bench apply` writes it)
 router.py              OpenAI-compatible router fronting multiple vLLM backends
