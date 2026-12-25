@@ -28,6 +28,9 @@ curl -s $BENCH_BASE_URL/models           # sanity check
 
 Any server works as long as it accepts `POST /v1/chat/completions` with streaming.
 
+No server yet, but an Apple Silicon Mac with 32 GB? [MAC-OFFLINE.md](MAC-OFFLINE.md) sets
+one up with a single script.
+
 ## 3. Prove the tests before blaming the model
 
 ```bash
