@@ -394,7 +394,7 @@ cmd_self_test() {
   baseline=$(installed info wired)
   if load_model coding "7-31 s"; then
     check_loopback coding
-    measure_chat coding "43-45 tok/s" "~24 GiB at 64K"
+    measure_chat coding "42-45 tok/s" "~24 GiB at 64K"
     if [ "$both" = 1 ] && load_model "both" "~5 s" decide; then
       measure_chat "both" "38-41 tok/s" "~27.5 GiB at 64K"
     fi

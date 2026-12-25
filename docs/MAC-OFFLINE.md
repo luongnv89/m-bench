@@ -90,7 +90,7 @@ MacBook Pro M1 Max, 32 GB, macOS 27.3.1, llama.cpp 1.2.0 (build 13368), 2026-12-
 
 | | Qwen4 alone | Qwen4 + Kev | Kev alone |
 |---|---:|---:|---:|
-| Generation | 43–45 tok/s | 38–41 tok/s | — |
+| Generation | 42–45 tok/s | 38–41 tok/s | — |
 | Prompt processing | 510–630 tok/s | ~610 tok/s | — |
 | Wired memory, 64K context | ~24 GiB | ~27.5 GiB | ~7 GiB |
 | Wired memory, 128K context | ~25 GiB | not measured | — |
