@@ -59,10 +59,13 @@ PORT=${AI_PORT:-$(setting AI_PORT 9931)}
 CTX=${AI_CTX:-$(setting AI_CTX 65536)}
 IDLE=${AI_IDLE_SECONDS:-$(setting AI_IDLE_SECONDS 1800)}
 HUB=$(setting AI_HUB "$(default_hub)")
-number AI_PORT "$PORT"; number AI_CTX "$CTX"; number AI_IDLE_SECONDS "$IDLE"
 export LLAMA_CACHE="$HUB"
 
 # --- model files -----------------------------------------------------------
+
+quant_files() {  # $1 = folder, $2 = quant; a missing folder is not an error
+  { find "$1" -name "*$2*.gguf" 2>/dev/null || true; } | sort
+}
 
 # Prints ok | absent | partial | moved. `llama-server --cache-list` is not enough:
 # it lists a model as soon as one of its shards exists.
@@ -71,10 +74,10 @@ model_state() {
   base="$HUB/models--${repo%%/*}--${repo#*/}"
   [ -f "$base/refs/main" ] || { echo absent; return 0; }
   ref=$(cat "$base/refs/main")
-  first=$(find "$base/snapshots/$ref" -name "*$quant*.gguf" 2>/dev/null | sort | head -n 1)
+  first=$(quant_files "$base/snapshots/$ref" "$quant" | head -n 1)
   if [ -z "$first" ]; then
     # Another tool moved refs/main to a newer revision without fetching its files.
-    if [ -n "$(find "$base/snapshots" -name "*$quant*.gguf" 2>/dev/null | head -n 1)" ]; then
+    if [ -n "$(quant_files "$base/snapshots" "$quant")" ]; then
       echo moved
     else
       echo absent
@@ -163,6 +166,8 @@ start_router() {
     fi
     return 0
   fi
+  # Checked only here, so that a typo in settings cannot break ai-off.
+  number AI_PORT "$PORT"; number AI_CTX "$CTX"; number AI_IDLE_SECONDS "$IDLE"
   command -v llama-server >/dev/null || die "llama-server not found (brew install llama.cpp)"
   ! port_open "$PORT" || die "port $PORT is already in use by another program (set AI_PORT)"
   write_ini

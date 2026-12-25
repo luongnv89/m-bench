@@ -7,6 +7,7 @@ process. What only a Mac can show is covered by `offline/mac-setup.sh self-test`
 """
 
 import os
+import shutil
 import socket
 import stat
 import subprocess
@@ -208,8 +209,8 @@ class TestInstall(MacOfflineCase):
         self.install()
         self.assertEqual(self.changes(), [
             "brew install llama.cpp",
-            f"llama download -hf {QWEN_ID}",
-            f"llama download -hf {KEV_ID}",
+            f"llama download -hf {QWEN_ID} --no-mmproj",
+            f"llama download -hf {KEV_ID} --no-mmproj",
         ])
         for name in ("ai-on", "ai-off", "ai-status"):
             self.assertTrue(os.access(os.path.join(self.prefix, "bin", name), os.X_OK))
@@ -257,7 +258,47 @@ class TestInstall(MacOfflineCase):
         self.add_model(QWEN, QWEN_FILES[:1])
         self.add_model(KEV, KEV_FILES)
         self.install()
-        self.assertEqual(self.changes(), [f"llama download -hf {QWEN_ID}"])
+        self.assertEqual(self.changes(), [f"llama download -hf {QWEN_ID} --no-mmproj"])
+
+    def test_install_repairs_a_ref_without_files(self):
+        """`set -e` plus pipefail used to end install here without a message."""
+        self.add_model(QWEN, QWEN_FILES)
+        for name, snapshot_files in (("moved", KEV_FILES), ("no files at all", None)):
+            with self.subTest(name):
+                shutil.rmtree(os.path.join(self.hub, KEV), ignore_errors=True)
+                self.add_model(KEV, snapshot_files or [], ref="rev2")
+                if snapshot_files is None:
+                    shutil.rmtree(os.path.join(self.hub, KEV, "snapshots"))
+                dry = self.setup_sh("install", "--dry-run")
+                self.assertEqual(dry.returncode, 0, dry.stderr)
+                self.install()
+                self.assertEqual(self.changes(), [f"llama download -hf {KEV_ID} --no-mmproj"])
+                os.remove(self.calls_file)
+
+    def test_resume_counts_what_is_already_downloaded(self):
+        self.add_model(QWEN, QWEN_FILES[:2])
+        self.add_model(KEV, KEV_FILES)
+        du = os.path.join(self.tmp, "shims", "du")
+        self.script(du, f"#!/bin/bash\necho $((20 * 1048576)) {QWEN}\n")
+        self.assertEqual(self.setup_sh("install", FAKE_FREE_GIB="20").returncode, 1)
+        self.install(FAKE_FREE_GIB="24")
+
+    def test_second_run_keeps_the_model_folder(self):
+        self.add_models()
+        self.install()
+        proc = self.setup_sh("install", LLAMA_CACHE=os.path.join(self.tmp, "elsewhere"))
+        self.assertIn("nothing changed", proc.stdout)
+        self.assertEqual(self.changes(), [])
+
+    def test_prefix_spelling_does_not_matter(self):
+        self.add_models()
+        os.makedirs(self.prefix)
+        alias = os.path.join(self.tmp, "alias")
+        os.symlink(self.prefix, alias)
+        self.assertEqual(self.run_script(SETUP, "install", "--prefix", alias + "//").returncode, 0)
+        self.assertIn("nothing changed", self.setup_sh("install").stdout)
+        self.assertEqual(self.setup_sh("uninstall").returncode, 0)
+        self.assertEqual(os.listdir(os.path.join(self.prefix, "bin")), [])
 
     def test_refusals_happen_before_any_change(self):
         cases = {
@@ -359,6 +400,12 @@ class TestCommands(MacOfflineCase):
         self.assertIn("not fully downloaded", self.ai("ai-on").stderr)
         self.assertFalse(self.port_is_open())
 
+    def test_bad_number_is_refused_at_start(self):
+        proc = self.ai("ai-on", AI_CTX="64K")
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("AI_CTX must be a whole number", proc.stderr)
+        self.assertFalse(self.port_is_open())
+
     def test_both_models_warn_on_32_gb_only(self):
         self.assertIn("close heavy apps", self.ai("ai-on", "all").stderr)
         self.ai("ai-off")
@@ -416,6 +463,15 @@ class TestUninstall(MacOfflineCase):
         self.assertEqual(os.listdir(os.path.join(self.prefix, "bin")), [])
         self.assertFalse(os.path.exists(os.path.join(self.prefix, "share/m-bench-offline")))
         self.assertEqual(self.models_left(), [KEV, QWEN])
+
+    def test_bad_settings_never_strand_a_running_router(self):
+        self.ai("ai-on")
+        settings = os.path.join(self.prefix, "share/m-bench-offline/settings")
+        with open(settings, "a", encoding="utf-8") as f:
+            f.write("AI_CTX=64K\n")
+        proc = self.setup_sh("uninstall")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertFalse(self.port_is_open())
 
     def test_models_need_a_typed_yes(self):
         other = os.path.join(self.hub, "models--someone--else")

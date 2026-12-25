@@ -30,7 +30,10 @@ offline/mac-setup.sh install
 ```
 
 Add `--dry-run` to see every step first. Running install again changes nothing and downloads
-nothing. If a download is interrupted, run install again.
+nothing. If a download is interrupted, run install again to resume it. The model folder is the
+usual Hugging Face cache; `LLAMA_CACHE`, `HF_HUB_CACHE` and `HF_HOME` work, and install remembers it.
+
+Install skips the optional vision file of Qwen4 (`mmproj`), so this setup handles text only.
 
 | Option | Effect |
 |---|---|

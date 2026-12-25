@@ -73,11 +73,19 @@ if [ -z "$command" ]; then
   command=install
 fi
 [ "$command" != self-test ] || [ "$dry_run" = 0 ] || bad_usage "self-test has no --dry-run"
-case "$prefix" in
-  /*) ;;
-  *) prefix="$PWD/$prefix" ;;
-esac
-prefix=${prefix%/}
+
+# One spelling per folder, or the links of an earlier install would look foreign.
+canonical() {
+  local dir=$1 rest=""
+  case "$dir" in /*) ;; *) dir="$PWD/$dir" ;; esac
+  while [ ! -d "$dir" ]; do
+    rest="/$(basename "$dir")$rest"
+    dir=$(dirname "$dir")
+  done
+  dir=$(cd "$dir" && pwd -P)
+  printf '%s' "${dir%/}$rest"
+}
+prefix=$(canonical "$prefix")
 
 BIN="$prefix/bin"
 SHARE="$prefix/share/m-bench-offline"
@@ -98,8 +106,20 @@ llama_build() {  # prints 0 when llama-server is missing or its version is unrea
   echo "${build:-0}"
 }
 
-model_gib() {  # download size, rounded up
-  case "$1" in *Qwen4*) echo 31 ;; *) echo 3 ;; esac
+model_dir() {  # $1 = models folder, $2 = model ID
+  local repo=${2%%:*}
+  printf '%s' "$1/models--${repo%%/*}--${repo#*/}"
+}
+
+missing_gib() {  # GiB still to download, rounded up; $1 = models folder, $2 = model ID, $3 = state
+  local size=3 have=0 dir
+  case "$2" in *Qwen4*) size=31 ;; esac
+  dir=$(model_dir "$1" "$2")
+  # An interrupted download resumes. Files of another revision ("moved") do not count.
+  if [ "$3" != moved ] && [ -d "$dir" ]; then
+    have=$(du -sk "$dir" | awk '{print int($1 / 1048576)}')
+  fi
+  if [ "$have" -ge "$size" ]; then echo 1; else echo $((size - have)); fi
 }
 
 free_gib() {  # free space on the volume that holds $1, which may not exist yet
@@ -161,16 +181,16 @@ install_llama() {
 # Complete models are never looked up online: that alone can move refs/main to a
 # revision that is not on disk, and then the model no longer loads.
 install_models() {
-  local model state hub free need=0 missing=""
-  hub=$(info hub)
+  local model state gib free need=0 missing=""
   for model in $(info models); do
-    state=$(info state "$model")
+    state=$(LLAMA_CACHE="$hub" info state "$model")
     if [ "$state" = ok ]; then
       say model "$model: already downloaded"
     else
-      say model "$model: $state, download up to $(model_gib "$model") GiB"
+      gib=$(missing_gib "$hub" "$model" "$state")
+      say model "$model: $state, download up to $gib GiB"
       missing="$missing $model"
-      need=$((need + $(model_gib "$model")))
+      need=$((need + gib))
     fi
   done
   [ -n "$missing" ] || return 0
@@ -178,8 +198,9 @@ install_models() {
   say disk "$free GiB free, $need GiB to download"
   [ "$free" -ge $((need + 10)) ] || die "not enough disk space: need $((need + 10)) GiB free for $hub"
   for model in $missing; do
-    run env LLAMA_CACHE="$hub" llama download -hf "$model"
-    [ "$dry_run" = 1 ] || [ "$(info state "$model")" = ok ] ||
+    # Without --no-mmproj, Qwen4 also gets a vision file that takes extra memory.
+    run env LLAMA_CACHE="$hub" llama download -hf "$model" --no-mmproj
+    [ "$dry_run" = 1 ] || [ "$(LLAMA_CACHE="$hub" info state "$model")" = ok ] ||
       die "$model is still incomplete; run install again to resume"
   done
 }
@@ -197,12 +218,11 @@ EOF
 setting() { sed -n "s/^$1=//p" "$SETTINGS" 2>/dev/null | tail -n 1; }
 
 install_commands() {
-  local name old_ctx old_port old_idle old_hub hub
+  local name old_ctx old_port old_idle old_hub
   old_ctx=$(setting AI_CTX || true)
   old_port=$(setting AI_PORT || true)
   old_idle=$(setting AI_IDLE_SECONDS || true)
   old_hub=$(setting AI_HUB || true)
-  hub=$(info hub)
   # Values you edited survive a second install; only an explicit option replaces them.
   ctx=${ctx:-${old_ctx:-$default_ctx}}
   port=${port:-${old_port:-9931}}
@@ -228,6 +248,8 @@ cmd_install() {
   check_links
   python3 -c '' 2>/dev/null || die "python3 is required: xcode-select --install"
   install_llama
+  hub=$(setting AI_HUB || true)   # a second install keeps the folder of the first
+  hub=${hub:-$(info hub)}
   install_models
   install_commands
   echo
@@ -402,33 +424,33 @@ cmd_self_test() {
 # --- uninstall -------------------------------------------------------------
 
 delete_model_files() {
-  local hub=$1 model repo dir dirs="" answer
+  local hub=$1 model dir found="" answer
   for model in $(info models); do
-    repo=${model%%:*}
-    dir="$hub/models--${repo%%/*}--${repo#*/}"
+    dir=$(model_dir "$hub" "$model")
     if [ -d "$dir" ]; then
-      dirs="$dirs $repo"
+      found="$found $model"
       say delete "$dir ($(du -sh "$dir" | awk '{print $1}'), every file of this repo)"
     fi
   done
-  [ -n "$dirs" ] || { say models "none in $hub"; return 0; }
+  [ -n "$found" ] || { say models "none in $hub"; return 0; }
   if [ "$dry_run" = 0 ] && [ "$yes" = 0 ]; then
     printf 'Delete these folders? Type yes: '
     read -r answer || answer=""
     [ "$answer" = yes ] || { echo "Kept the models."; return 0; }
   fi
-  for repo in $dirs; do
-    run rm -rf "$hub/models--${repo%%/*}--${repo#*/}"
+  for model in $found; do
+    run rm -rf "$(model_dir "$hub" "$model")"
   done
 }
 
 cmd_uninstall() {
-  local name file hub
+  local name file hub pids
   hub=$(setting AI_HUB || true)
   hub=${hub:-$(info hub)}
   echo "Removing the offline AI commands from $prefix"
-  if [ -x "$PAYLOAD" ] && [ -n "$(installed info pids)" ]; then
-    run /bin/bash "$PAYLOAD" off
+  if [ -x "$PAYLOAD" ]; then
+    pids=$(installed info pids) || die "cannot tell whether the offline AI is running; nothing was removed"
+    if [ -n "$pids" ]; then run /bin/bash "$PAYLOAD" off; fi
   fi
   for name in ai-on ai-off ai-status; do
     if [ -L "$BIN/$name" ] && [ "$(readlink "$BIN/$name")" = "$PAYLOAD" ]; then run rm "$BIN/$name"; fi
