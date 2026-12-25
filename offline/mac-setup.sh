@@ -82,7 +82,7 @@ canonical() {
     rest="/$(basename "$dir")$rest"
     dir=$(dirname "$dir")
   done
-  dir=$(cd "$dir" && pwd -P)
+  dir=$(cd "$dir" 2>/dev/null && pwd -P) || die "cannot open $dir"
   printf '%s' "${dir%/}$rest"
 }
 prefix=$(canonical "$prefix")
@@ -111,14 +111,17 @@ model_dir() {  # $1 = models folder, $2 = model ID
   printf '%s' "$1/models--${repo%%/*}--${repo#*/}"
 }
 
-missing_gib() {  # GiB still to download, rounded up; $1 = models folder, $2 = model ID, $3 = state
-  local size=3 have=0 dir
+# GiB still to download, rounded up; $1 = models folder, $2 = model ID. An interrupted
+# download resumes, so its files count. Other revisions and quants do not.
+missing_gib() {
+  local size=3 have dir ref
   case "$2" in *Qwen4*) size=31 ;; esac
   dir=$(model_dir "$1" "$2")
-  # An interrupted download resumes. Files of another revision ("moved") do not count.
-  if [ "$3" != moved ] && [ -d "$dir" ]; then
-    have=$(du -sk "$dir" | awk '{print int($1 / 1048576)}')
-  fi
+  ref=$(cat "$dir/refs/main" 2>/dev/null || true)
+  have=$( {
+    find -L "$dir/snapshots/${ref:-none}" -name "*${2##*:}*.gguf" -exec du -skL {} + 2>/dev/null || true
+    find "$dir/blobs" -name '*.downloadInProgress' -exec du -sk {} + 2>/dev/null || true
+  } | awk '{kib += $1} END {print int(kib / 1048576)}')
   if [ "$have" -ge "$size" ]; then echo 1; else echo $((size - have)); fi
 }
 
@@ -187,7 +190,7 @@ install_models() {
     if [ "$state" = ok ]; then
       say model "$model: already downloaded"
     else
-      gib=$(missing_gib "$hub" "$model" "$state")
+      gib=$(missing_gib "$hub" "$model")
       say model "$model: $state, download up to $gib GiB"
       missing="$missing $model"
       need=$((need + gib))

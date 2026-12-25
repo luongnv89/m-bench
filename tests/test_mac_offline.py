@@ -283,6 +283,13 @@ class TestInstall(MacOfflineCase):
         self.assertEqual(self.setup_sh("install", FAKE_FREE_GIB="20").returncode, 1)
         self.install(FAKE_FREE_GIB="24")
 
+    def test_other_quants_are_not_download_progress(self):
+        self.add_model(QWEN, ["Qwen4-35B-A3B-Q8_0-00001-of-00001.gguf"])
+        self.add_model(KEV, KEV_FILES)
+        self.script(os.path.join(self.tmp, "shims", "du"), "#!/bin/bash\necho $((40 * 1048576)) x\n")
+        proc = self.setup_sh("install", "--dry-run")
+        self.assertIn("download up to 31 GiB", proc.stdout)
+
     def test_second_run_keeps_the_model_folder(self):
         self.add_models()
         self.install()
